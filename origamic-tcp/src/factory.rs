@@ -105,4 +105,8 @@ impl Factory for TcpFactory {
             Ok(TcpListenerAdapter { listener })
         })
     }
+
+    fn address(&self) -> Option<Self::Address> {
+        self.bind_addr
+    }
 }

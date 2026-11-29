@@ -69,6 +69,10 @@ impl Factory for MemoryFactory {
         let incoming_rx = self.incoming_rx.clone();
         Box::pin(async move { Ok(MemoryListener { incoming_rx }) })
     }
+
+    fn address(&self) -> Option<Self::Address> {
+        Some(())
+    }
 }
 
 struct MemoryListener {

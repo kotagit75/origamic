@@ -105,6 +105,10 @@ impl Factory for MemoryFactory {
             Ok(MemoryListener { incoming })
         })
     }
+
+    fn address(&self) -> Option<Self::Address> {
+        Some(self.local_addr)
+    }
 }
 
 #[tokio::test]
@@ -117,7 +121,6 @@ async fn virtual_streams_route_through_an_intermediate_overlay_node() {
         origamic_core::overlay::address::Keypair::generate(),
         Arc::new(network.factory(2)),
         vec![1, 3],
-        Some(2),
     )
     .await
     .unwrap();
@@ -126,7 +129,6 @@ async fn virtual_streams_route_through_an_intermediate_overlay_node() {
         origamic_core::overlay::address::Keypair::generate(),
         Arc::new(network.factory(1)),
         vec![2],
-        Some(1),
     )
     .await
     .unwrap();
@@ -135,7 +137,6 @@ async fn virtual_streams_route_through_an_intermediate_overlay_node() {
         origamic_core::overlay::address::Keypair::generate(),
         Arc::new(network.factory(3)),
         vec![2],
-        Some(3),
     )
     .await
     .unwrap();
@@ -179,7 +180,6 @@ async fn upper_overlay_learns_lower_overlay_peer_from_accepted_stream() {
         origamic_core::overlay::address::Keypair::generate(),
         Arc::new(network.factory(10)),
         vec![11],
-        Some(10),
     )
     .await
     .unwrap();
@@ -188,7 +188,6 @@ async fn upper_overlay_learns_lower_overlay_peer_from_accepted_stream() {
         origamic_core::overlay::address::Keypair::generate(),
         Arc::new(network.factory(11)),
         vec![10],
-        Some(11),
     )
     .await
     .unwrap();
@@ -206,7 +205,6 @@ async fn upper_overlay_learns_lower_overlay_peer_from_accepted_stream() {
     let upper_network_id = Uuid::from_u128(101);
     let upper_a = OverlayContextBuilder::new()
         .network_id(upper_network_id)
-        .advertise_addr(lower_a.address())
         .peer_discovery(Arc::new(lower_a.clone()))
         .lower_factory(Arc::new(lower_a.clone()))
         .build()
@@ -214,7 +212,6 @@ async fn upper_overlay_learns_lower_overlay_peer_from_accepted_stream() {
         .unwrap();
     let upper_b = OverlayContextBuilder::new()
         .network_id(upper_network_id)
-        .advertise_addr(lower_b.address())
         .peer_discovery(Arc::new(lower_b.clone()))
         .lower_factory(Arc::new(lower_b.clone()))
         .build()
@@ -309,7 +306,6 @@ async fn upper_overlay_connects_to_peers_discovered_after_startup() {
 
     let context = OverlayContextBuilder::new()
         .peer_discovery(discovery.clone())
-        .advertise_addr(1)
         .lower_factory(Arc::new(network.factory(1)))
         .build()
         .await

@@ -99,7 +99,7 @@ impl OverlayContext {
         lower_factory: Arc<F>,
         lower_peers: Vec<F::Address>,
     ) -> std::io::Result<Self> {
-        Self::try_with_options(network_id, keypair, lower_factory, lower_peers, None).await
+        Self::try_with_options(network_id, keypair, lower_factory, lower_peers).await
     }
 
     /// Creates a node with an advertised address and a generated identity.
@@ -107,16 +107,8 @@ impl OverlayContext {
         network_id: Uuid,
         lower_factory: Arc<F>,
         lower_peers: Vec<F::Address>,
-        advertise_addr: F::Address,
     ) -> std::io::Result<Self> {
-        Self::try_with_options(
-            network_id,
-            Keypair::generate(),
-            lower_factory,
-            lower_peers,
-            Some(advertise_addr),
-        )
-        .await
+        Self::try_with_options(network_id, Keypair::generate(), lower_factory, lower_peers).await
     }
 
     /// Creates an overlay and starts its router, gossip I/O driver, and listener.
@@ -125,17 +117,9 @@ impl OverlayContext {
         keypair: Keypair,
         lower_factory: Arc<F>,
         lower_peers: Vec<F::Address>,
-        advertise_addr: Option<F::Address>,
     ) -> std::io::Result<Self> {
-        Self::try_with_options_and_discovery(
-            network_id,
-            keypair,
-            lower_factory,
-            lower_peers,
-            advertise_addr,
-            None,
-        )
-        .await
+        Self::try_with_options_and_discovery(network_id, keypair, lower_factory, lower_peers, None)
+            .await
     }
 
     /// Creates an overlay with peers supplied by an independent discovery provider.
@@ -148,9 +132,9 @@ impl OverlayContext {
         keypair: Keypair,
         lower_factory: Arc<F>,
         lower_peers: Vec<F::Address>,
-        advertise_addr: Option<F::Address>,
         peer_discovery: Option<Arc<dyn PeerDiscovery<Address = F::Address>>>,
     ) -> std::io::Result<Self> {
+        let advertise_addr = lower_factory.address();
         let discovery_subscription = peer_discovery
             .as_ref()
             .map(|discovery| (discovery.clone(), discovery.subscribe_peers()));
@@ -322,5 +306,9 @@ impl Factory for OverlayContext {
     ) -> Pin<Box<dyn Future<Output = std::io::Result<Self::Listener>> + Send>> {
         let listener = self.listen();
         Box::pin(async move { Ok(listener) })
+    }
+
+    fn address(&self) -> Option<Self::Address> {
+        Some(self.address())
     }
 }

@@ -50,4 +50,8 @@ impl<F: Factory, D: Decorate> Factory for Decorator<F, D> {
         let future = self.inner_factory.listen(bind_addr);
         Box::pin(async move { Ok(DecoratedListener::new(future.await?)) })
     }
+
+    fn address(&self) -> Option<Self::Address> {
+        self.inner_factory.address()
+    }
 }

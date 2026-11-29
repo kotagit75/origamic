@@ -37,7 +37,6 @@ pub struct OverlayContextBuilder<F: Factory, LowerFactory> {
     lower_factory_state: PhantomData<LowerFactory>,
     keypair: Option<Keypair>,
     lower_peers: Vec<F::Address>,
-    advertise_addr: Option<F::Address>,
     peer_discovery: Option<Arc<dyn PeerDiscovery<Address = F::Address>>>,
 }
 
@@ -60,7 +59,6 @@ impl<F: Factory> OverlayContextBuilder<F, Empty> {
             lower_factory_state: PhantomData,
             keypair: None,
             lower_peers: Vec::new(),
-            advertise_addr: None,
             peer_discovery: None,
         }
     }
@@ -95,16 +93,6 @@ impl<F: Factory, LowerFactory> OverlayContextBuilder<F, LowerFactory> {
         self
     }
 
-    /// Sets the address advertised to other peers.
-    ///
-    /// The address is used by the lower-layer transport to accept inbound
-    /// connections. When this method is not called, the node does not advertise
-    /// an address for inbound connections.
-    pub fn advertise_addr(mut self, advertise_addr: F::Address) -> Self {
-        self.advertise_addr = Some(advertise_addr);
-        self
-    }
-
     /// Uses an independent source to seed and dynamically discover peers.
     ///
     /// The discovery address type must match the lower factory's address type.
@@ -130,7 +118,6 @@ impl<F: Factory> OverlayContextBuilder<F, Empty> {
             lower_factory_state: PhantomData,
             keypair: self.keypair,
             lower_peers: self.lower_peers,
-            advertise_addr: self.advertise_addr,
             peer_discovery: self.peer_discovery,
         }
     }
@@ -153,7 +140,6 @@ impl<F: Factory> OverlayContextBuilder<F, Filled> {
             self.keypair.unwrap_or_else(Keypair::generate),
             self.lower_factory.unwrap(),
             self.lower_peers,
-            self.advertise_addr,
             self.peer_discovery,
         )
         .await

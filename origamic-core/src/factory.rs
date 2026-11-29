@@ -90,6 +90,8 @@ pub trait Factory: Send + Sync + Unpin + 'static {
         &self,
         bind_addr: Option<Self::Address>,
     ) -> Pin<Box<dyn Future<Output = io::Result<Self::Listener>> + Send>>;
+
+    fn address(&self) -> Option<Self::Address>;
 }
 
 /// Blanket implementation so that `Arc<F: Factory>` is itself a `Factory`.
@@ -112,5 +114,9 @@ impl<T: ?Sized + Factory> Factory for Arc<T> {
         bind_addr: Option<Self::Address>,
     ) -> Pin<Box<dyn Future<Output = io::Result<Self::Listener>> + Send>> {
         (**self).listen(bind_addr)
+    }
+
+    fn address(&self) -> Option<Self::Address> {
+        (**self).address()
     }
 }

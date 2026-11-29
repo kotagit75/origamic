@@ -2,7 +2,7 @@
 
 use std::{future::Future, pin::Pin, sync::Arc};
 
-use origamic_core::factory::Factory;
+use origamic_core::{discovery::PeerDiscovery, factory::Factory};
 use snow::{Builder, params::NoiseParams};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use x25519_dalek::{PublicKey, StaticSecret};
@@ -213,6 +213,7 @@ impl NoiseConfig {
 /// by `listen` perform the responder side. The resulting stream carries
 /// encrypted Noise records while preserving the lower factory's address
 /// type.
+#[derive(Clone)]
 pub struct NoiseFactory<F: Factory> {
     inner: F,
     config: NoiseConfig,
@@ -266,6 +267,20 @@ impl<F: Factory> Factory for NoiseFactory<F> {
             let inner = lower_future.await?;
             Ok(NoiseListener::new(inner, config))
         })
+    }
+
+    fn address(&self) -> Option<Self::Address> {
+        self.inner.address()
+    }
+}
+
+impl<F: Factory + PeerDiscovery> PeerDiscovery for NoiseFactory<F> {
+    type Address = <F as PeerDiscovery>::Address;
+    fn known_peers(&self) -> Vec<Self::Address> {
+        self.inner.known_peers()
+    }
+    fn subscribe_peers(&self) -> tokio::sync::broadcast::Receiver<Self::Address> {
+        self.inner.subscribe_peers()
     }
 }
 
