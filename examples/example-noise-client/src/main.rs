@@ -1,16 +1,6 @@
 use std::io::{self, Write};
 
-use origamic::{
-    core::{
-        builder::NetworkBuilder,
-        factory::Factory,
-        id::OMNI_NETWORK_ID,
-        ordered::factory::OrderedFactory,
-        overlay::{address::OverlayAddress, builder::OverlayContextBuilder},
-    },
-    noise::{NoiseFactory, NoiseIdentity},
-    tcp::factory::TcpFactory,
-};
+use origamic::prelude::*;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 #[tokio::main]
@@ -22,8 +12,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let noise_identity = NoiseIdentity::generate()?;
     let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8081".parse()?))
         .overlay(builder)
-        .layer(async |inner| Ok(OrderedFactory::new(inner)))
-        .layer(async |inner| Ok(NoiseFactory::new(inner, noise_identity)))
+        .ordered()
+        .noise(noise_identity)
         .overlay_with_peer_discovery(builder2)
         .build()
         .await?;

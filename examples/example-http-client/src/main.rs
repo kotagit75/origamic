@@ -3,15 +3,7 @@ use std::io::{self, Write};
 use http_body_util::{BodyExt, Empty};
 use hyper::{Request, body::Bytes, client::conn::http1};
 use hyper_util::rt::TokioIo;
-use origamic::{
-    core::{
-        builder::NetworkBuilder,
-        factory::Factory,
-        id::OMNI_NETWORK_ID,
-        overlay::{address::OverlayAddress, builder::OverlayContextBuilder},
-    },
-    tcp::factory::TcpFactory,
-};
+use origamic::prelude::*;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {

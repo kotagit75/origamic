@@ -1,14 +1,6 @@
 use std::io::{self, Write};
 
-use origamic::{
-    core::{
-        builder::NetworkBuilder,
-        factory::Factory,
-        id::OMNI_NETWORK_ID,
-        overlay::{address::OverlayAddress, builder::OverlayContextBuilder},
-    },
-    tcp::factory::TcpFactory,
-};
+use origamic::prelude::*;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 #[tokio::main]

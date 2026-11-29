@@ -33,9 +33,11 @@
 //!
 //! [`OverlayAddress`]: origamic_core::overlay::address::OverlayAddress
 
+pub mod builder;
 pub mod codec;
 pub mod factory;
 pub mod listener;
+pub mod prelude;
 pub mod stream;
 
 pub use factory::{

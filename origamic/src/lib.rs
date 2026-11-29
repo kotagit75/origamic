@@ -34,3 +34,5 @@ pub use origamic_core as core;
 pub use origamic_core::error;
 pub use origamic_noise as noise;
 pub use origamic_tcp as tcp;
+
+pub mod prelude;

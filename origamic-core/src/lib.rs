@@ -37,6 +37,7 @@ pub mod gossip;
 pub mod id;
 pub mod ordered;
 pub mod overlay;
+pub mod prelude;
 pub mod stream;
 
 pub use error::{AddressParseError, Error, ProtocolError, SendError};
