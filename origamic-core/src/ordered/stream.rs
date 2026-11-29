@@ -6,6 +6,7 @@ use tokio_util::codec::Framed;
 
 use crate::ordered::packet::PacketCodec;
 use crate::ordered::state::{Action, OrderedState};
+use crate::ordered::r#trait::Ordered;
 
 const MAX_PACKET_DATA: usize = 1024;
 const RETRANSMIT_INTERVAL: std::time::Duration = std::time::Duration::from_millis(200);
@@ -108,6 +109,8 @@ impl OrderedStream {
         Self { inner: client_io }
     }
 }
+
+impl Ordered for OrderedStream {}
 
 impl AsyncRead for OrderedStream {
     fn poll_read(

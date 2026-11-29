@@ -5,7 +5,10 @@ use std::{
     task::{Context, Poll},
 };
 
-use origamic_core::factory::{Factory, Listener};
+use origamic_core::{
+    factory::{Factory, Listener},
+    ordered::r#trait::Ordered,
+};
 use origamic_noise::{
     NoiseConfig, NoiseFactory, NoiseIdentity, PinnedKeys, stream::NoiseStreamExt,
 };
@@ -35,6 +38,8 @@ impl MemoryFactory {
         self.wire.lock().unwrap().clone()
     }
 }
+
+impl Ordered for RecordingStream {}
 
 impl Factory for MemoryFactory {
     type Stream = RecordingStream;

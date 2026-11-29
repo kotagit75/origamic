@@ -2,7 +2,9 @@
 
 use std::{future::Future, pin::Pin, sync::Arc};
 
-use origamic_core::{discovery::PeerDiscovery, factory::Factory};
+use origamic_core::{
+    discovery::PeerDiscovery, factory::Factory, ordered::r#trait::Ordered, stream::IoStream,
+};
 use snow::{Builder, params::NoiseParams};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use x25519_dalek::{PublicKey, StaticSecret};
@@ -219,7 +221,11 @@ pub struct NoiseFactory<F: Factory> {
     config: NoiseConfig,
 }
 
-impl<F: Factory> NoiseFactory<F> {
+impl<O, F> NoiseFactory<F>
+where
+    O: Ordered + IoStream + Send + Unpin + 'static,
+    F: Factory<Stream = O>,
+{
     /// Wraps `inner` with a Noise layer using `identity` and the default
     /// [`AcceptAll`] remote-key policy.
     pub fn new(inner: F, identity: NoiseIdentity) -> Self {
@@ -240,7 +246,11 @@ impl<F: Factory> NoiseFactory<F> {
     }
 }
 
-impl<F: Factory> Factory for NoiseFactory<F> {
+impl<O, F> Factory for NoiseFactory<F>
+where
+    O: Ordered + IoStream + Send + Unpin + 'static,
+    F: Factory<Stream = O>,
+{
     type Stream = NoiseStream<F::Stream>;
     type Listener = NoiseListener<F>;
     type Address = F::Address;
@@ -274,7 +284,11 @@ impl<F: Factory> Factory for NoiseFactory<F> {
     }
 }
 
-impl<F: Factory + PeerDiscovery> PeerDiscovery for NoiseFactory<F> {
+impl<O, F> PeerDiscovery for NoiseFactory<F>
+where
+    O: Ordered + IoStream + Send + Unpin + 'static,
+    F: Factory<Stream = O> + PeerDiscovery,
+{
     type Address = <F as PeerDiscovery>::Address;
     fn known_peers(&self) -> Vec<Self::Address> {
         self.inner.known_peers()
