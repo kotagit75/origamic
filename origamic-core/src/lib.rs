@@ -35,6 +35,7 @@ pub mod error;
 pub mod factory;
 pub mod gossip;
 pub mod id;
+pub mod ordered;
 pub mod overlay;
 pub mod stream;
 

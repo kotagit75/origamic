@@ -3,6 +3,7 @@ use std::{collections::HashMap, future::Future, io, pin::Pin, sync::Arc, time::D
 use origamic_core::{
     discovery::PeerDiscovery,
     factory::{Factory, Listener},
+    ordered::factory::OrderedFactory,
     overlay::{builder::OverlayContextBuilder, context::OverlayContext},
 };
 use tokio::{
@@ -169,6 +170,86 @@ async fn virtual_streams_route_through_an_intermediate_overlay_node() {
         .expect("reply timed out")
         .unwrap();
     assert_eq!(&reply, b"relay reply");
+}
+
+#[tokio::test]
+async fn ordered_factory_carries_large_upper_overlay_streams_over_a_lower_overlay() {
+    let network = MemoryNetwork::default();
+    let lower_network_id = Uuid::from_u128(200);
+    let lower_a = OverlayContext::try_with_options(
+        lower_network_id,
+        origamic_core::overlay::address::Keypair::generate(),
+        Arc::new(network.factory(21)),
+        vec![22],
+    )
+    .await
+    .unwrap();
+    let lower_b = OverlayContext::try_with_options(
+        lower_network_id,
+        origamic_core::overlay::address::Keypair::generate(),
+        Arc::new(network.factory(22)),
+        vec![21],
+    )
+    .await
+    .unwrap();
+
+    timeout(Duration::from_secs(5), async {
+        while !lower_a.known_peers().contains(&lower_b.address())
+            || !lower_b.known_peers().contains(&lower_a.address())
+        {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("lower overlay peers were not discovered");
+
+    let upper_network_id = Uuid::from_u128(201);
+    let lower_factory_a = Arc::new(OrderedFactory::new(lower_a.clone()));
+    let lower_factory_b = Arc::new(OrderedFactory::new(lower_b.clone()));
+    assert!(lower_factory_a.known_peers().contains(&lower_b.address()));
+    assert!(lower_factory_b.known_peers().contains(&lower_a.address()));
+    let upper_a = OverlayContextBuilder::new()
+        .network_id(upper_network_id)
+        .peer_discovery(lower_factory_a.clone())
+        .lower_factory(lower_factory_a)
+        .build()
+        .await
+        .unwrap();
+    let upper_b = OverlayContextBuilder::new()
+        .network_id(upper_network_id)
+        .peer_discovery(lower_factory_b.clone())
+        .lower_factory(lower_factory_b)
+        .build()
+        .await
+        .unwrap();
+    timeout(Duration::from_secs(5), async {
+        while !upper_a.known_peers().contains(&upper_b.address())
+            || !upper_b.known_peers().contains(&upper_a.address())
+        {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("upper peers were not discovered through OrderedFactory");
+    let mut upper_b_listener = upper_b.listen();
+
+    let mut sender = timeout(Duration::from_secs(5), upper_a.connect(upper_b.address()))
+        .await
+        .expect("upper connect timed out")
+        .unwrap();
+    let payload = vec![0x5a; 32 * 1024];
+    sender.write_all(&payload).await.unwrap();
+
+    let (mut receiver, _) = timeout(Duration::from_secs(5), upper_b_listener.accept())
+        .await
+        .expect("upper accept timed out")
+        .unwrap();
+    let mut received = vec![0; payload.len()];
+    timeout(Duration::from_secs(10), receiver.read_exact(&mut received))
+        .await
+        .expect("ordered large-payload read timed out")
+        .unwrap();
+    assert_eq!(received, payload);
 }
 
 #[tokio::test]
