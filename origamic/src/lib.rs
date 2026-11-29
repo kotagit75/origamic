@@ -11,10 +11,7 @@
 //! # Quick Start
 //!
 //! ```no_run
-//! use origamic::{
-//!    core::{builder::NetworkBuilder, id::OMNI_NETWORK_ID, overlay::builder::OverlayContextBuilder},
-//!    tcp::factory::TcpFactory,
-//! };
+//! use origamic::prelude::*;
 //! use tokio::io;
 //!
 //! #[tokio::main]
