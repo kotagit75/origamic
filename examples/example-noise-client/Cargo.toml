@@ -1,0 +1,9 @@
+[package]
+name = "example-noise-client"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+origamic.workspace = true
+tokio.workspace = true
