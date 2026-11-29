@@ -6,11 +6,12 @@
 //! [`Factory`]: crate::factory::Factory
 //! [`OverlayContext`]: crate::overlay::context::OverlayContext
 
-use std::{marker::PhantomData, sync::Arc};
+use std::{io, marker::PhantomData, sync::Arc};
 
 use uuid::Uuid;
 
 use crate::{
+    builder::NetworkBuilder,
     discovery::PeerDiscovery,
     factory::Factory,
     overlay::{address::Keypair, context::OverlayContext},
@@ -143,5 +144,68 @@ impl<F: Factory> OverlayContextBuilder<F, Filled> {
             self.peer_discovery,
         )
         .await
+    }
+}
+
+pub trait OverlayBuilderExt<A: Factory + Send> {
+    fn overlay(
+        self,
+        builder: OverlayContextBuilder<A, Empty>,
+    ) -> NetworkBuilder<impl Future<Output = io::Result<OverlayContext>> + Send>;
+}
+pub trait OverlayBuilderWithPeerDiscoveryExt<A: Factory + Send> {
+    fn overlay_with_peer_discovery(
+        self,
+        builder: OverlayContextBuilder<A, Empty>,
+    ) -> NetworkBuilder<impl Future<Output = io::Result<OverlayContext>> + Send>;
+}
+
+impl<A: Factory + Send, F: Future<Output = io::Result<A>> + Send> OverlayBuilderExt<A>
+    for NetworkBuilder<F>
+{
+    /// Adds an overlay context above the current factory.
+    ///
+    /// The overlay context uses the configured lower factory from `builder`.
+    fn overlay(
+        self,
+        builder: OverlayContextBuilder<A, Empty>,
+    ) -> NetworkBuilder<impl Future<Output = io::Result<OverlayContext>> + Send> {
+        self.layer(async |lower| builder.lower_factory(Arc::new(lower)).build().await)
+    }
+}
+
+impl<
+    Addr: Send + Sync,
+    A: Factory<Address = Addr> + PeerDiscovery<Address = Addr> + Send + Clone,
+    F: Future<Output = io::Result<A>> + Send,
+> OverlayBuilderWithPeerDiscoveryExt<A> for NetworkBuilder<F>
+{
+    /// Adds an overlay that discovers peers from the preceding overlay layer.
+    ///
+    /// The factory produced by the previous stage is used both as the new
+    /// overlay's lower transport and as its [`PeerDiscovery`] provider. Known
+    /// peers are added during initialization, and peers discovered later are
+    /// added as updates arrive. The transport and discovery address types must
+    /// match.
+    ///
+    /// This is useful when stacking overlays: the new layer can use peers
+    /// already known to the lower [`OverlayContext`] without configuring them
+    /// again in `builder`.
+    ///
+    /// # Errors
+    ///
+    /// The error from a previous builder stage or from creating the overlay
+    /// context is propagated by [`build`](Self::build).
+    fn overlay_with_peer_discovery(
+        self,
+        builder: OverlayContextBuilder<A, Empty>,
+    ) -> NetworkBuilder<impl Future<Output = io::Result<OverlayContext>> + Send> {
+        self.layer(async |lower| {
+            builder
+                .peer_discovery(Arc::new(lower.clone()))
+                .lower_factory(Arc::new(lower))
+                .build()
+                .await
+        })
     }
 }
