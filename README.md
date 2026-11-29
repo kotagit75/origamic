@@ -105,6 +105,8 @@ There are other examples as well.
 - [Server](examples/example-server)
 - [HTTP Client](examples/example-http-client)
 - [HTTP Server](examples/example-http-server)
+- [Noise Client](examples/example-noise-client)
+- [Noise Server](examples/example-noise-server)
 
 ## License
 This project is licensed under the [MIT License](LICENSE).
