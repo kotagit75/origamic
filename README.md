@@ -30,16 +30,6 @@ Origamic is designed to be simpler and more focused than monolithic frameworks l
 - 📡 **IP-Agnostic P2P Communication**: Establishing continuous communication between devices (like IoT) that sit behind NATs, by routing messages through the gossip network relying solely on public keys.
 - 🌍 **Serverless P2P Systems**: Building purely decentralized networks that operate autonomously without relying on any central authority, making them resilient to single points of failure.
 
-## ⚠️ Disclaimer & Experimental Features
-
-Origamic is currently in the experimental stage and under active development. While the core virtual stream multiplexing and routing are functional, many advanced use cases are still being verified.
-
-**Communication Obfuscation (Encryption Layer):**
-By placing an encryption layer between the overlay network and the upper application layer, it is theoretically possible to achieve a high level of communication obfuscation.
-
-> [!CAUTION]
-> This feature is extremely powerful, for both better and worse. Please give thorough consideration to your purpose of use and local laws/regulations, and operate with caution at your own risk. Furthermore, at present, **it is unverified (with no guarantees) whether this obfuscation and encryption layer implementation actually functions as expected under adversarial conditions**.
-
 ## 🏗️ Architecture
 
 Origamic abstracts complex routing and provides your application with a familiar bidirectional stream. You can flexibly stack layers (like Noise encryption) via the `Factory` trait.
@@ -135,6 +125,16 @@ There are other examples as well.
 ### ~v0.3.0
 
 - [ ] Expand `Decorator`
+
+## ⚠️ Disclaimer & Experimental Features
+
+Origamic is currently in the experimental stage and under active development. While the core virtual stream multiplexing and routing are functional, many advanced use cases are still being verified.
+
+**Communication Obfuscation (Encryption Layer):**
+By placing an encryption layer between the overlay network and the upper application layer, it is theoretically possible to achieve a high level of communication obfuscation.
+
+> [!CAUTION]
+> This feature is extremely powerful, for both better and worse. Please give thorough consideration to your purpose of use and local laws/regulations, and operate with caution at your own risk. Furthermore, at present, **it is unverified (with no guarantees) whether this obfuscation and encryption layer implementation actually functions as expected under adversarial conditions**.
 
 ## License
 This project is licensed under the [MIT License](LICENSE).
