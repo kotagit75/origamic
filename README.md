@@ -124,6 +124,7 @@ There are other examples as well.
 ### ~v0.3.0
 
 - [ ] Expand `Decorator`
+- [ ] Encode `GossipMessage` more compactly (e.g., encoding UUIDs as raw bytes)
 
 ### Later
 
