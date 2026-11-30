@@ -15,18 +15,30 @@ By combining Ed25519 public key-based routing with a gossip engine using epidemi
 
 ## ✨ Why Origamic?
 
-1. 📡 **IP-independent communication**
-   Node addresses are based on 32-byte Ed25519 public keys. Therefore, as long as you know the other party's public key, continuous communication is possible even if their physical IP address changes due to network movement.
-2. 🔐 **Strong communication obfuscation (Experimental stage)**
-   By placing an encryption layer between the overlay network and the upper application layer, it is possible to achieve a high level of communication obfuscation.
-
-> [!CAUTION]
->This feature is extremely powerful, for both better and worse. Please give thorough consideration to your purpose of use and laws/regulations, and operate with caution at your own risk. Furthermore, at present, **it is unverified (with no guarantees) whether this obfuscation and encryption layer implementation actually functions as expected**.
+Origamic was built to decouple application logic from physical network constraints. 
+By utilizing **32-byte Ed25519 public keys as node addresses**, it ensures that as long as you know a peer's public key, continuous communication is possible—even if their physical IP address changes or they move across different networks.
 
 ## 💎 Features
 - 🔁 **Recursive Overlay Network**: Deploy virtual networks using any communication stream (TCP, WebSocket, or **Origamic itself**) as a foundation.
 - 🌐 **Virtual Stream Multiplexing**: Build and multiplex multiple TCP-like bidirectional virtual stream communications simultaneously on top of a single-shot gossip message network.
 - 🔐 **Secure Design**: Verify the authenticity of all messages using addresses and digital signatures based on Ed25519 key pairs. The network is securely isolated by UUIDs.
+
+## 💡 Use Cases
+
+Origamic is designed to be simpler and more focused than monolithic frameworks like `rust-libp2p`. It is ideal for developers looking to build:
+- 🥞 **Custom Multi-layered Virtual Networks**: Easily nesting routing and encryption layers on top of existing streams.
+- 📡 **IP-Agnostic P2P Communication**: Establishing continuous communication between devices (like IoT) that sit behind NATs, by routing messages through the gossip network relying solely on public keys.
+- 🌍 **Serverless P2P Systems**: Building purely decentralized networks that operate autonomously without relying on any central authority, making them resilient to single points of failure.
+
+## ⚠️ Disclaimer & Experimental Features
+
+Origamic is currently in the experimental stage and under active development. While the core virtual stream multiplexing and routing are functional, many advanced use cases are still being verified.
+
+**Communication Obfuscation (Encryption Layer):**
+By placing an encryption layer between the overlay network and the upper application layer, it is theoretically possible to achieve a high level of communication obfuscation.
+
+> [!CAUTION]
+> This feature is extremely powerful, for both better and worse. Please give thorough consideration to your purpose of use and local laws/regulations, and operate with caution at your own risk. Furthermore, at present, **it is unverified (with no guarantees) whether this obfuscation and encryption layer implementation actually functions as expected under adversarial conditions**.
 
 ## 🏗️ Architecture
 
@@ -95,6 +107,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         });
     }
 }
+```
+
+And connecting to it is just as simple, using the server's public key (`OverlayAddress`) instead of an IP address:
+
+```rust
+let stream = context.connect(server_overlay_address).await?;
 ```
 
 There are other examples as well.
