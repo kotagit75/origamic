@@ -68,10 +68,7 @@ cargo add tokio --features full
 A basic echo server with Origamic.
 
 ```rust
-use origamic::{
-    core::{builder::NetworkBuilder, id::OMNI_NETWORK_ID, overlay::builder::OverlayContextBuilder},
-    tcp::factory::TcpFactory,
-};
+use origamic::prelude::*;
 use tokio::io;
 
 #[tokio::main]
