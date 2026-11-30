@@ -105,5 +105,18 @@ There are other examples as well.
 - [Noise Client](examples/example-noise-client)
 - [Noise Server](examples/example-noise-server)
 
+## 🧭 Roadmap
+
+### ~v0.2.0
+
+- [x] Implement `OrderedFactory` to guarantee order
+- [x] Implement layer construction functions in `NetworkBuilder` for each `Factory` using the Extension Trait pattern.
+- [ ] Fix bugs in the encryption layer `NoiseFactory`
+- [ ] Improve documentation comments
+
+### ~v0.3.0
+
+- [ ] Expand `Decorator`
+
 ## License
 This project is licensed under the [MIT License](LICENSE).
