@@ -7,7 +7,6 @@
         <a href="https://docs.rs/origamic"><img src="https://docs.rs/origamic/badge.svg" alt="Docs.rs"></a>
         <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License"></a>
     </p>
-    <p>A self-organizing, decentralized P2P library in Rust for building recursive virtual networks on top of existing networks.</p>
 </div>
 
 Origamic is a P2P overlay network library built in Rust.
@@ -18,7 +17,7 @@ By combining Ed25519 public key-based routing with a gossip engine using epidemi
 Origamic was built to decouple application logic from physical network constraints. 
 By utilizing **32-byte Ed25519 public keys as node addresses**, it ensures that as long as you know a peer's public key, continuous communication is possible—even if their physical IP address changes or they move across different networks.
 
-## 💎 Features
+## 🌱 Features
 - 🔁 **Recursive Overlay Network**: Deploy virtual networks using any communication stream (TCP, WebSocket, or **Origamic itself**) as a foundation.
 - 🌐 **Virtual Stream Multiplexing**: Build and multiplex multiple TCP-like bidirectional virtual stream communications simultaneously on top of a single-shot gossip message network.
 - 🔐 **Secure Design**: Verify the authenticity of all messages using addresses and digital signatures based on Ed25519 key pairs. The network is securely isolated by UUIDs.
