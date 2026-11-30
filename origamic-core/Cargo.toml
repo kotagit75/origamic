@@ -5,6 +5,7 @@ version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
 description = "The core routing, gossip engine, and overlay network abstractions for the Origamic P2P library."
 readme = "README.md"
 
