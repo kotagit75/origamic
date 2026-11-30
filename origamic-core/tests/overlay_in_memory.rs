@@ -117,7 +117,7 @@ async fn virtual_streams_route_through_an_intermediate_overlay_node() {
     let network = MemoryNetwork::default();
     let network_id = Uuid::from_u128(42);
 
-    let _relay = OverlayContext::try_with_options(
+    let _relay = OverlayContext::try_new(
         network_id,
         origamic_core::overlay::address::Keypair::generate(),
         Arc::new(network.factory(2)),
@@ -125,7 +125,7 @@ async fn virtual_streams_route_through_an_intermediate_overlay_node() {
     )
     .await
     .unwrap();
-    let sender = OverlayContext::try_with_options(
+    let sender = OverlayContext::try_new(
         network_id,
         origamic_core::overlay::address::Keypair::generate(),
         Arc::new(network.factory(1)),
@@ -133,7 +133,7 @@ async fn virtual_streams_route_through_an_intermediate_overlay_node() {
     )
     .await
     .unwrap();
-    let receiver = OverlayContext::try_with_options(
+    let receiver = OverlayContext::try_new(
         network_id,
         origamic_core::overlay::address::Keypair::generate(),
         Arc::new(network.factory(3)),
@@ -176,7 +176,7 @@ async fn virtual_streams_route_through_an_intermediate_overlay_node() {
 async fn ordered_factory_carries_large_upper_overlay_streams_over_a_lower_overlay() {
     let network = MemoryNetwork::default();
     let lower_network_id = Uuid::from_u128(200);
-    let lower_a = OverlayContext::try_with_options(
+    let lower_a = OverlayContext::try_new(
         lower_network_id,
         origamic_core::overlay::address::Keypair::generate(),
         Arc::new(network.factory(21)),
@@ -184,7 +184,7 @@ async fn ordered_factory_carries_large_upper_overlay_streams_over_a_lower_overla
     )
     .await
     .unwrap();
-    let lower_b = OverlayContext::try_with_options(
+    let lower_b = OverlayContext::try_new(
         lower_network_id,
         origamic_core::overlay::address::Keypair::generate(),
         Arc::new(network.factory(22)),
@@ -256,7 +256,7 @@ async fn ordered_factory_carries_large_upper_overlay_streams_over_a_lower_overla
 async fn upper_overlay_learns_lower_overlay_peer_from_accepted_stream() {
     let network = MemoryNetwork::default();
     let lower_network_id = Uuid::from_u128(100);
-    let lower_a = OverlayContext::try_with_options(
+    let lower_a = OverlayContext::try_new(
         lower_network_id,
         origamic_core::overlay::address::Keypair::generate(),
         Arc::new(network.factory(10)),
@@ -264,7 +264,7 @@ async fn upper_overlay_learns_lower_overlay_peer_from_accepted_stream() {
     )
     .await
     .unwrap();
-    let lower_b = OverlayContext::try_with_options(
+    let lower_b = OverlayContext::try_new(
         lower_network_id,
         origamic_core::overlay::address::Keypair::generate(),
         Arc::new(network.factory(11)),

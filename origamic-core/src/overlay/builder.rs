@@ -136,7 +136,7 @@ impl<F: Factory> OverlayContextBuilder<F, Filled> {
     /// Returns an [`std::io::Error`] if the lower-layer listener fails to
     /// start.
     pub async fn build(self) -> std::io::Result<OverlayContext> {
-        OverlayContext::try_with_options_and_discovery(
+        OverlayContext::try_new_with_discovery(
             self.network_id.unwrap_or_else(Uuid::new_v4),
             self.keypair.unwrap_or_else(Keypair::generate),
             self.lower_factory.unwrap(),

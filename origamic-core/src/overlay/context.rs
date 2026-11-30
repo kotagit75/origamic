@@ -69,57 +69,14 @@ const DEFAULT_GOSSIP_TTL: u8 = 7;
 const DEFAULT_GOSSIP_BUFFER_SIZE: usize = 256;
 
 impl OverlayContext {
-    /// Creates a node on a fresh random network and starts its lower listener.
-    pub async fn try_new<F: Factory>(
-        lower_factory: Arc<F>,
-        lower_peers: Vec<F::Address>,
-    ) -> std::io::Result<Self> {
-        Self::try_with_network(Uuid::new_v4(), lower_factory, lower_peers).await
-    }
-
-    /// Creates a node that joins an existing network with a generated identity.
-    pub async fn try_with_network<F: Factory>(
-        network_id: Uuid,
-        lower_factory: Arc<F>,
-        lower_peers: Vec<F::Address>,
-    ) -> std::io::Result<Self> {
-        Self::try_with_network_and_keypair(
-            network_id,
-            Keypair::generate(),
-            lower_factory,
-            lower_peers,
-        )
-        .await
-    }
-
-    /// Creates a node with an explicit identity and no advertised lower address.
-    pub async fn try_with_network_and_keypair<F: Factory>(
-        network_id: Uuid,
-        keypair: Keypair,
-        lower_factory: Arc<F>,
-        lower_peers: Vec<F::Address>,
-    ) -> std::io::Result<Self> {
-        Self::try_with_options(network_id, keypair, lower_factory, lower_peers).await
-    }
-
-    /// Creates a node with an advertised address and a generated identity.
-    pub async fn try_with_advertise<F: Factory>(
-        network_id: Uuid,
-        lower_factory: Arc<F>,
-        lower_peers: Vec<F::Address>,
-    ) -> std::io::Result<Self> {
-        Self::try_with_options(network_id, Keypair::generate(), lower_factory, lower_peers).await
-    }
-
     /// Creates an overlay and starts its router, gossip I/O driver, and listener.
-    pub async fn try_with_options<F: Factory>(
+    pub async fn try_new<F: Factory>(
         network_id: Uuid,
         keypair: Keypair,
         lower_factory: Arc<F>,
         lower_peers: Vec<F::Address>,
     ) -> std::io::Result<Self> {
-        Self::try_with_options_and_discovery(network_id, keypair, lower_factory, lower_peers, None)
-            .await
+        Self::try_new_with_discovery(network_id, keypair, lower_factory, lower_peers, None).await
     }
 
     /// Creates an overlay with peers supplied by an independent discovery provider.
@@ -127,7 +84,7 @@ impl OverlayContext {
     /// Subscribes before taking the provider's initial snapshot, then adds both
     /// initial and newly discovered addresses to the gossip peer table. The
     /// provider address type must match the lower factory address type.
-    pub async fn try_with_options_and_discovery<F: Factory>(
+    pub async fn try_new_with_discovery<F: Factory>(
         network_id: Uuid,
         keypair: Keypair,
         lower_factory: Arc<F>,
