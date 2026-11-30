@@ -55,8 +55,9 @@ Furthermore, even for messages targeted at a specific node, direct routing throu
 The overlay layer multiplexes bidirectional virtual streams that are easy for applications to handle on top of the single-message delivery network. Data written by an application is internally split into small units and flows through the network, and the receiving side reconstructs it into the original stream based on the sender and identifier.
 
 **[Important Restrictions]**
-This virtual stream does not provide TCP-like features such as "order guarantee," "retransmission control," or "delivery confirmation." In addition, even if stream connection initiation (`connect`) succeeds, it does not mean that the destination node has been reached or that it has been accepted at the application layer.
-For use cases that cannot tolerate data loss or out-of-order delivery, users must ensure reliability using higher-level application protocols or underlying transport layer mechanisms.
+The base virtual stream does not provide TCP-like features such as "order guarantee," "retransmission control," or "delivery confirmation." For applications that need these features, `origamic-core` also provides `OrderedFactory`, which wraps another factory and supplies `OrderedStream`s with sequence-numbered packets, acknowledgements, retransmission, and in-order delivery.
+
+Even when using `OrderedFactory`, a successful stream connection initiation does not mean that the destination node has been reached or that it has been accepted at the application layer. The ordered layer provides reliable, ordered delivery while its transport connection remains usable; applications with stronger end-to-end requirements should still define their own protocol-level guarantees.
 
 ## Layer Composition and Recursivity
 

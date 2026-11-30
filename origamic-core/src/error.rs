@@ -65,11 +65,12 @@ pub enum AddressParseError {
     InvalidPublicKey,
 }
 
-/// Errors that arise from encoding, decoding, or verifying overlay protocol messages.
+/// Errors that arise from encoding, decoding, or verifying protocol data.
 ///
 /// These errors are returned by [`GossipMessage`](crate::overlay::message::GossipMessage),
-/// [`StreamFrame`](crate::overlay::message::StreamFrame), and
-/// [`PeerExchangePayload`](crate::overlay::message::PeerExchangePayload).
+/// [`StreamFrame`](crate::overlay::message::StreamFrame),
+/// [`PeerExchangePayload`](crate::overlay::message::PeerExchangePayload), and
+/// [`Packet`](crate::ordered::packet::Packet).
 #[derive(Error, Debug)]
 pub enum ProtocolError {
     /// `postcard` serialization of an outgoing message failed.

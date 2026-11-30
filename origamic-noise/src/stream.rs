@@ -3,10 +3,9 @@ use snow::TransportState;
 
 use crate::codec::NoiseCodec;
 
-/// Constructs Noise-encrypted streams and exposes the remote Noise identity.
+/// Adds construction and remote-identity access to [`NoiseStream`].
 ///
-/// Implemented for [`NoiseStream`], this extension trait provides a
-/// constructor that binds a Snow transport state to a lower-level I/O stream.
+/// The constructor binds a Snow transport state to a lower-level I/O stream.
 pub trait NoiseStreamExt<S> {
     /// Creates a stream that encrypts writes and decrypts reads with `transport`.
     fn new(inner: S, transport: TransportState) -> Self;
