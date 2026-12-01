@@ -125,7 +125,7 @@ There are other examples as well.
 
 ## 🧭 Roadmap
 
-### ~v0.2.0
+### ~v0.2.0 (Current)
 
 - [x] Implement `OrderingFactory` to guarantee order
 - [x] Implement layer construction functions in `NetworkBuilder` for each `Factory` using the Extension Trait pattern
@@ -140,7 +140,7 @@ There are other examples as well.
 - [ ] Encode `GossipMessage` more compactly (e.g., encoding UUIDs as raw bytes)
 - [ ] Implement a `Factory` for communication logging
 
-### Later
+### Future
 
 - [ ] Check if stream IDs are randomly generated without duplication
 
