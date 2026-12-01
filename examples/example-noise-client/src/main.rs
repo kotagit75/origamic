@@ -28,7 +28,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         io::stdin()
             .read_line(&mut input)
             .expect("Failed to read line");
-        stream.write_all(input.trim().as_bytes()).await?;
+
+        let trimmed = input.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        stream.write_all(trimmed.as_bytes()).await?;
+
         let mut buf = [0u8; 1024];
         let n = stream.read(&mut buf).await?;
         let received = String::from_utf8_lossy(&buf[..n]);
