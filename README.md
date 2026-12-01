@@ -137,6 +137,7 @@ There are other examples as well.
 - [x] Enable a more concise representation of `NetworkBuilder`
 - [ ] Expand `Decorator`
 - [ ] Encode `GossipMessage` more compactly (e.g., encoding UUIDs as raw bytes)
+- [ ] Implement a `Factory` for communication logging
 
 ### Later
 
