@@ -135,6 +135,7 @@ There are other examples as well.
 ### ~v0.3.0
 
 - [x] Enable a more concise representation of `NetworkBuilder`
+- [x] Fix a bug where pending handshakes in `NoiseListener` block other connections
 - [ ] Expand `Decorator`
 - [ ] Encode `GossipMessage` more compactly (e.g., encoding UUIDs as raw bytes)
 - [ ] Implement a `Factory` for communication logging
