@@ -32,7 +32,7 @@ pub struct Empty;
 /// explicitly provided. Lower-layer peers can be specified directly or learned
 /// from an independent [`PeerDiscovery`] provider. Inbound connections are
 /// disabled unless an advertised address is provided.
-pub struct OverlayContextBuilder<F: Factory, LowerFactory> {
+pub struct OverlayBuilder<F: Factory, LowerFactory> {
     network_id: Option<Uuid>,
     lower_factory: Option<Arc<F>>,
     lower_factory_state: PhantomData<LowerFactory>,
@@ -41,13 +41,13 @@ pub struct OverlayContextBuilder<F: Factory, LowerFactory> {
     peer_discovery: Option<Arc<dyn PeerDiscovery<Address = F::Address>>>,
 }
 
-impl<F: Factory> Default for OverlayContextBuilder<F, Empty> {
+impl<F: Factory> Default for OverlayBuilder<F, Empty> {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl<F: Factory> OverlayContextBuilder<F, Empty> {
+impl<F: Factory> OverlayBuilder<F, Empty> {
     /// Creates an empty builder.
     ///
     /// The lower-layer factory must be configured with
@@ -65,7 +65,7 @@ impl<F: Factory> OverlayContextBuilder<F, Empty> {
     }
 }
 
-impl<F: Factory, LowerFactory> OverlayContextBuilder<F, LowerFactory> {
+impl<F: Factory, LowerFactory> OverlayBuilder<F, LowerFactory> {
     /// Sets the UUID identifying the overlay network.
     ///
     /// Nodes must use the same network identifier to exchange messages within
@@ -108,12 +108,12 @@ impl<F: Factory, LowerFactory> OverlayContextBuilder<F, LowerFactory> {
     }
 }
 
-impl<F: Factory> OverlayContextBuilder<F, Empty> {
+impl<F: Factory> OverlayBuilder<F, Empty> {
     /// Sets the lower-layer transport and enables building the overlay context.
     ///
     /// This method changes the builder state from [`Empty`] to [`Filled`].
-    pub fn lower_factory(self, lower_factory: Arc<F>) -> OverlayContextBuilder<F, Filled> {
-        OverlayContextBuilder {
+    pub fn lower_factory(self, lower_factory: Arc<F>) -> OverlayBuilder<F, Filled> {
+        OverlayBuilder {
             network_id: self.network_id,
             lower_factory: Some(lower_factory),
             lower_factory_state: PhantomData,
@@ -124,7 +124,7 @@ impl<F: Factory> OverlayContextBuilder<F, Empty> {
     }
 }
 
-impl<F: Factory> OverlayContextBuilder<F, Filled> {
+impl<F: Factory> OverlayBuilder<F, Filled> {
     /// Builds the configured [`OverlayContext`].
     ///
     /// A random network identifier and keypair are generated for values that
@@ -150,13 +150,13 @@ impl<F: Factory> OverlayContextBuilder<F, Filled> {
 pub trait OverlayBuilderExt<A: Factory + Send> {
     fn overlay(
         self,
-        builder: OverlayContextBuilder<A, Empty>,
+        builder: OverlayBuilder<A, Empty>,
     ) -> NetworkBuilder<impl Future<Output = io::Result<OverlayContext>> + Send>;
 }
 pub trait OverlayBuilderWithPeerDiscoveryExt<A: Factory + Send> {
     fn overlay_with_peer_discovery(
         self,
-        builder: OverlayContextBuilder<A, Empty>,
+        builder: OverlayBuilder<A, Empty>,
     ) -> NetworkBuilder<impl Future<Output = io::Result<OverlayContext>> + Send>;
 }
 
@@ -168,7 +168,7 @@ impl<A: Factory + Send, F: Future<Output = io::Result<A>> + Send> OverlayBuilder
     /// The overlay context uses the configured lower factory from `builder`.
     fn overlay(
         self,
-        builder: OverlayContextBuilder<A, Empty>,
+        builder: OverlayBuilder<A, Empty>,
     ) -> NetworkBuilder<impl Future<Output = io::Result<OverlayContext>> + Send> {
         self.layer(async |lower| builder.lower_factory(Arc::new(lower)).build().await)
     }
@@ -198,7 +198,7 @@ impl<
     /// context is propagated by [`build`](Self::build).
     fn overlay_with_peer_discovery(
         self,
-        builder: OverlayContextBuilder<A, Empty>,
+        builder: OverlayBuilder<A, Empty>,
     ) -> NetworkBuilder<impl Future<Output = io::Result<OverlayContext>> + Send> {
         self.layer(async |lower| {
             builder

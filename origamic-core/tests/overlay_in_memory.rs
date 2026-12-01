@@ -4,7 +4,7 @@ use origamic_core::{
     discovery::PeerDiscovery,
     factory::{Factory, Listener},
     ordered::factory::OrderedFactory,
-    overlay::{builder::OverlayContextBuilder, context::OverlayContext},
+    overlay::{builder::OverlayBuilder, context::OverlayContext},
 };
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt, DuplexStream},
@@ -208,14 +208,14 @@ async fn ordered_factory_carries_large_upper_overlay_streams_over_a_lower_overla
     let lower_factory_b = Arc::new(OrderedFactory::new(lower_b.clone()));
     assert!(lower_factory_a.known_peers().contains(&lower_b.address()));
     assert!(lower_factory_b.known_peers().contains(&lower_a.address()));
-    let upper_a = OverlayContextBuilder::new()
+    let upper_a = OverlayBuilder::new()
         .network_id(upper_network_id)
         .peer_discovery(lower_factory_a.clone())
         .lower_factory(lower_factory_a)
         .build()
         .await
         .unwrap();
-    let upper_b = OverlayContextBuilder::new()
+    let upper_b = OverlayBuilder::new()
         .network_id(upper_network_id)
         .peer_discovery(lower_factory_b.clone())
         .lower_factory(lower_factory_b)
@@ -284,14 +284,14 @@ async fn upper_overlay_learns_lower_overlay_peer_from_accepted_stream() {
     .expect("lower overlays did not discover each other's identities");
 
     let upper_network_id = Uuid::from_u128(101);
-    let upper_a = OverlayContextBuilder::new()
+    let upper_a = OverlayBuilder::new()
         .network_id(upper_network_id)
         .peer_discovery(Arc::new(lower_a.clone()))
         .lower_factory(Arc::new(lower_a.clone()))
         .build()
         .await
         .unwrap();
-    let upper_b = OverlayContextBuilder::new()
+    let upper_b = OverlayBuilder::new()
         .network_id(upper_network_id)
         .peer_discovery(Arc::new(lower_b.clone()))
         .lower_factory(Arc::new(lower_b.clone()))
@@ -385,7 +385,7 @@ async fn upper_overlay_connects_to_peers_discovered_after_startup() {
     let mut discovered_peer_listener = network.factory(99).listen(Some(99)).await.unwrap();
     let discovery = Arc::new(ManualDiscovery::<u8>::new([]));
 
-    let context = OverlayContextBuilder::new()
+    let context = OverlayBuilder::new()
         .peer_discovery(discovery.clone())
         .lower_factory(Arc::new(network.factory(1)))
         .build()

@@ -5,6 +5,6 @@ pub use crate::id::*;
 pub use crate::ordered::builder::OrderedFactoryBuilderExt;
 pub use crate::overlay::address::OverlayAddress;
 pub use crate::overlay::builder::{
-    OverlayBuilderExt, OverlayBuilderWithPeerDiscoveryExt, OverlayContextBuilder,
+    OverlayBuilder, OverlayBuilderExt, OverlayBuilderWithPeerDiscoveryExt,
 };
 pub use crate::stream::IoStream;

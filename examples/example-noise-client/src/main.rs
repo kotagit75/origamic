@@ -5,10 +5,10 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let builder = OverlayContextBuilder::new()
+    let builder = OverlayBuilder::new()
         .network_id(OMNI_NETWORK_ID)
         .lower_peers(vec!["127.0.0.1:8080".parse()?]);
-    let builder2 = OverlayContextBuilder::new().network_id(OMNI_NETWORK_ID);
+    let builder2 = OverlayBuilder::new().network_id(OMNI_NETWORK_ID);
     let noise_identity = NoiseIdentity::generate()?;
     let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8081".parse()?))
         .overlay(builder)
