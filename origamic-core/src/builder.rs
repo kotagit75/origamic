@@ -8,8 +8,8 @@ use std::{
 ///
 /// A builder starts with a base [`Factory`], can add asynchronous factory
 /// layers with [`layer`](Self::layer), and can finish by adding an
-/// [`OverlayContext`]. Errors from
-/// any stage are propagated through the builder and returned by [`build`](Self::build).
+/// [`OverlayContext`](crate::overlay::context::OverlayContext). Errors from any
+/// stage are propagated through the builder and returned by [`build`](Self::build).
 pub struct NetworkBuilder<F> {
     future: F,
 }
