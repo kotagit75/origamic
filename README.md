@@ -100,6 +100,21 @@ And connecting to it is just as simple, using the server's public key (`OverlayA
 let stream = context.connect(server_overlay_address).await?;
 ```
 
+### Stacking Layers
+
+Since all layers implement the `Factory` trait, you can smoothly combine networks.
+For example, you can do: overlay network -> ordering layer -> encryption layer -> overlay network:
+
+```rust
+let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8080".parse()?))
+        .overlay(|b| b.omni())
+        .ordering()
+        .noise(NoiseIdentity::generate()?)
+        .overlay_discovery(|b| b.omni())
+        .build()
+        .await?;
+```
+
 There are other examples as well.
 - [Client](examples/example-client)
 - [Server](examples/example-server)
@@ -119,6 +134,7 @@ There are other examples as well.
 
 ### ~v0.3.0
 
+- [x] Enable a more concise representation of `NetworkBuilder`
 - [ ] Expand `Decorator`
 - [ ] Encode `GossipMessage` more compactly (e.g., encoding UUIDs as raw bytes)
 
