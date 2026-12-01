@@ -394,12 +394,13 @@ mod tests {
         let signing_key = test_keypair();
         let sender = OverlayAddress::from_verifying_key(&signing_key.verifying_key());
         let recipient = OverlayAddress::new([0x42; 32]);
+        let id = Uuid::new_v4();
         let mut message = GossipMessage::new_signed(
             &signing_key,
             Uuid::from_u128(7),
             sender,
             Some(recipient),
-            Uuid::new_v4(),
+            id,
             b"payload".to_vec(),
             4,
         );
@@ -409,7 +410,7 @@ mod tests {
         assert!(message.verify());
 
         let decoded = GossipMessage::decode(&message.encode().unwrap()).unwrap();
-        assert_eq!(decoded.id, Uuid::new_v4());
+        assert_eq!(decoded.id, id);
         assert_eq!(decoded.sender, sender);
         assert_eq!(decoded.recipient, Some(recipient));
         assert_eq!(decoded.payload, b"payload");
