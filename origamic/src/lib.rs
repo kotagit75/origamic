@@ -17,7 +17,7 @@
 //! #[tokio::main]
 //! async fn main() -> Result<(), Box<dyn std::error::Error>> {
 //!    let context = NetworkBuilder::new(TcpFactory::new())
-//!        .overlay(|b| b.network_id(OMNI_NETWORK_ID))
+//!        .overlay(|b| b.omni())
 //!        .build()
 //!        .await?;
 //!

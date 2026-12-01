@@ -7,7 +7,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let peers = vec!["127.0.0.1:8080".parse()?];
     let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8081".parse()?))
-        .overlay(|b| b.network_id(OMNI_NETWORK_ID).lower_peers(peers))
+        .overlay(|b| b.omni().lower_peers(peers))
         .build()
         .await?;
 

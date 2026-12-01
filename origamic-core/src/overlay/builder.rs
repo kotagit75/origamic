@@ -14,6 +14,7 @@ use crate::{
     builder::NetworkBuilder,
     discovery::PeerDiscovery,
     factory::Factory,
+    id::OMNI_NETWORK_ID,
     overlay::{address::Keypair, context::OverlayContext},
 };
 
@@ -73,6 +74,11 @@ impl<F: Factory, LowerFactory> OverlayBuilder<F, LowerFactory> {
     /// is generated during [`build`](Self::build).
     pub fn network_id(mut self, network_id: Uuid) -> Self {
         self.network_id = Some(network_id);
+        self
+    }
+
+    pub fn omni(mut self) -> Self {
+        self.network_id = Some(OMNI_NETWORK_ID);
         self
     }
 

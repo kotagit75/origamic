@@ -74,9 +74,8 @@ use tokio::io;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let builder = OverlayBuilder::new().network_id(OMNI_NETWORK_ID);
     let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8080".parse()?))
-        .overlay(builder)
+        .overlay(|b| b.omni())
         .build()
         .await?;
 
