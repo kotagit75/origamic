@@ -7,11 +7,9 @@ use origamic::prelude::*;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let builder = OverlayBuilder::new()
-        .network_id(OMNI_NETWORK_ID)
-        .lower_peers(vec!["127.0.0.1:8080".parse()?]);
+    let peers = vec!["127.0.0.1:8080".parse()?];
     let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8081".parse()?))
-        .overlay(builder)
+        .overlay(|b| b.network_id(OMNI_NETWORK_ID).lower_peers(peers))
         .build()
         .await?;
 
