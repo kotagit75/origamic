@@ -3,7 +3,7 @@ use std::{collections::HashMap, future::Future, io, pin::Pin, sync::Arc, time::D
 use origamic_core::{
     discovery::PeerDiscovery,
     factory::{Factory, Listener},
-    ordered::factory::OrderedFactory,
+    ordering::factory::OrderingFactory,
     overlay::{builder::OverlayBuilder, context::OverlayContext},
 };
 use tokio::{
@@ -173,7 +173,7 @@ async fn virtual_streams_route_through_an_intermediate_overlay_node() {
 }
 
 #[tokio::test]
-async fn ordered_factory_carries_large_upper_overlay_streams_over_a_lower_overlay() {
+async fn ordering_factory_carries_large_upper_overlay_streams_over_a_lower_overlay() {
     let network = MemoryNetwork::default();
     let lower_network_id = Uuid::from_u128(200);
     let lower_a = OverlayContext::try_new(
@@ -204,8 +204,8 @@ async fn ordered_factory_carries_large_upper_overlay_streams_over_a_lower_overla
     .expect("lower overlay peers were not discovered");
 
     let upper_network_id = Uuid::from_u128(201);
-    let lower_factory_a = Arc::new(OrderedFactory::new(lower_a.clone()));
-    let lower_factory_b = Arc::new(OrderedFactory::new(lower_b.clone()));
+    let lower_factory_a = Arc::new(OrderingFactory::new(lower_a.clone()));
+    let lower_factory_b = Arc::new(OrderingFactory::new(lower_b.clone()));
     assert!(lower_factory_a.known_peers().contains(&lower_b.address()));
     assert!(lower_factory_b.known_peers().contains(&lower_a.address()));
     let upper_a = OverlayBuilder::new()
@@ -230,7 +230,7 @@ async fn ordered_factory_carries_large_upper_overlay_streams_over_a_lower_overla
         }
     })
     .await
-    .expect("upper peers were not discovered through OrderedFactory");
+    .expect("upper peers were not discovered through OrderingFactory");
     let mut upper_b_listener = upper_b.listen();
 
     let mut sender = timeout(Duration::from_secs(5), upper_a.connect(upper_b.address()))
@@ -247,7 +247,7 @@ async fn ordered_factory_carries_large_upper_overlay_streams_over_a_lower_overla
     let mut received = vec![0; payload.len()];
     timeout(Duration::from_secs(10), receiver.read_exact(&mut received))
         .await
-        .expect("ordered large-payload read timed out")
+        .expect("ordering large-payload read timed out")
         .unwrap();
     assert_eq!(received, payload);
 }

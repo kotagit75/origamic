@@ -70,7 +70,7 @@ impl Decoder for PacketCodec {
         if length > MAX_ENCODED_PACKET_SIZE {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                "ordered packet exceeds the maximum encoded size",
+                "ordering packet exceeds the maximum encoded size",
             ));
         }
 

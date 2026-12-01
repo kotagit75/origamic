@@ -3,7 +3,7 @@
 use std::{future::Future, pin::Pin, sync::Arc};
 
 use origamic_core::{
-    discovery::PeerDiscovery, factory::Factory, ordered::r#trait::Ordered, stream::IoStream,
+    discovery::PeerDiscovery, factory::Factory, ordering::r#trait::Ordering, stream::IoStream,
 };
 use snow::{Builder, params::NoiseParams};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
@@ -223,7 +223,7 @@ pub struct NoiseFactory<F: Factory> {
 
 impl<O, F> NoiseFactory<F>
 where
-    O: Ordered + IoStream + Send + Unpin + 'static,
+    O: Ordering + IoStream + Send + Unpin + 'static,
     F: Factory<Stream = O>,
 {
     /// Wraps `inner` with a Noise layer using `identity` and the default
@@ -248,7 +248,7 @@ where
 
 impl<O, F> Factory for NoiseFactory<F>
 where
-    O: Ordered + IoStream + Send + Unpin + 'static,
+    O: Ordering + IoStream + Send + Unpin + 'static,
     F: Factory<Stream = O>,
 {
     type Stream = NoiseStream<F::Stream>;
@@ -286,7 +286,7 @@ where
 
 impl<O, F> PeerDiscovery for NoiseFactory<F>
 where
-    O: Ordered + IoStream + Send + Unpin + 'static,
+    O: Ordering + IoStream + Send + Unpin + 'static,
     F: Factory<Stream = O> + PeerDiscovery,
 {
     type Address = <F as PeerDiscovery>::Address;

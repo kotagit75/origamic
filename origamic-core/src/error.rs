@@ -70,7 +70,7 @@ pub enum AddressParseError {
 /// These errors are returned by [`GossipMessage`](crate::overlay::message::GossipMessage),
 /// [`StreamFrame`](crate::overlay::message::StreamFrame),
 /// [`PeerExchangePayload`](crate::overlay::message::PeerExchangePayload), and
-/// [`Packet`](crate::ordered::packet::Packet).
+/// [`Packet`](crate::ordering::packet::Packet).
 #[derive(Error, Debug)]
 pub enum ProtocolError {
     /// `postcard` serialization of an outgoing message failed.

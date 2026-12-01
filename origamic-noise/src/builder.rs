@@ -1,12 +1,12 @@
 use std::io;
 
 use origamic_core::{
-    builder::NetworkBuilder, factory::Factory, ordered::r#trait::Ordered, stream::IoStream,
+    builder::NetworkBuilder, factory::Factory, ordering::r#trait::Ordering, stream::IoStream,
 };
 
 use crate::{NoiseConfig, NoiseFactory, NoiseIdentity};
 
-pub trait NoiseFactoryBuilderExt<O: Ordered + IoStream, A: Factory<Stream = O> + Send> {
+pub trait NoiseFactoryBuilderExt<O: Ordering + IoStream, A: Factory<Stream = O> + Send> {
     fn noise(
         self,
         identity: NoiseIdentity,
@@ -19,7 +19,7 @@ pub trait NoiseFactoryBuilderExt<O: Ordered + IoStream, A: Factory<Stream = O> +
 }
 
 impl<
-    O: Ordered + IoStream + Send + Unpin + 'static,
+    O: Ordering + IoStream + Send + Unpin + 'static,
     A: Factory<Stream = O> + Send,
     F: Future<Output = io::Result<A>> + Send,
 > NoiseFactoryBuilderExt<O, A> for NetworkBuilder<F>

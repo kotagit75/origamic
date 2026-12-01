@@ -20,7 +20,7 @@ const DEFAULT_SEEN_CACHE_CAPACITY: usize = 10_000;
 pub struct SeenCache {
     /// The set of message IDs currently considered "seen".
     seen: HashSet<String>,
-    /// Insertion-ordered queue used for TTL eviction and capacity enforcement.
+    /// Insertion-ordering queue used for TTL eviction and capacity enforcement.
     order: VecDeque<(String, Instant)>,
     /// How long a message ID is retained before it is eligible for eviction.
     ttl: Duration,

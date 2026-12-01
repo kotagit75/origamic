@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use crate::ordered::packet::Packet;
+use crate::ordering::packet::Packet;
 
 const SEND_WINDOW: usize = 32;
 const RECEIVE_WINDOW: u64 = 64;
@@ -10,14 +10,14 @@ pub enum Action {
     SendToNetwork(Packet),
 }
 
-pub struct OrderedState {
+pub struct OrderingState {
     snd_seq: u64,
     expected_seq: u64,
     snd_buf: BTreeMap<u64, Vec<u8>>,
     recv_buf: BTreeMap<u64, Vec<u8>>,
 }
 
-impl OrderedState {
+impl OrderingState {
     pub fn new() -> Self {
         Self {
             snd_seq: 0,
@@ -101,7 +101,7 @@ impl OrderedState {
     }
 }
 
-impl Default for OrderedState {
+impl Default for OrderingState {
     fn default() -> Self {
         Self::new()
     }
@@ -133,7 +133,7 @@ mod tests {
 
     #[test]
     fn holds_out_of_order_data_until_missing_sequence_arrives() {
-        let mut state = OrderedState::new();
+        let mut state = OrderingState::new();
 
         let actions = state.on_network_packet(Packet::new_data(1, b"second".to_vec()));
         assert!(
@@ -171,7 +171,7 @@ mod tests {
 
     #[test]
     fn duplicate_data_is_not_delivered_twice_and_is_acknowledged() {
-        let mut state = OrderedState::new();
+        let mut state = OrderingState::new();
         state.on_network_packet(Packet::new_data(0, b"once".to_vec()));
 
         let actions = state.on_network_packet(Packet::new_data(0, b"once".to_vec()));
@@ -192,7 +192,7 @@ mod tests {
 
     #[test]
     fn retransmits_unacknowledged_data_and_bounds_the_send_window() {
-        let mut state = OrderedState::new();
+        let mut state = OrderingState::new();
         for _ in 0..32 {
             state.on_data(vec![1]);
         }

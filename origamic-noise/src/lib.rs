@@ -17,13 +17,13 @@
 //! # Example
 //!
 //! ```
-//! use origamic_core::{factory::Factory, ordered::r#trait::Ordered, stream::IoStream,};
+//! use origamic_core::{factory::Factory, ordering::r#trait::Ordering, stream::IoStream,};
 //! use origamic_noise::{
 //!     NoiseConfig, NoiseFactory, NoiseIdentity, PinnedKeys,
 //! };
 //!
 //! fn wrap_with_noise<O, F>(inner: F, peer_key: [u8; 32]) -> NoiseFactory<F> where
-//!    O: Ordered + IoStream + Send + Unpin + 'static,
+//!    O: Ordering + IoStream + Send + Unpin + 'static,
 //!    F: Factory<Stream = O> {
 //!    let identity = NoiseIdentity::from_private([0x24; 32]);
 //!    let config = NoiseConfig::new(identity).with_verifier(PinnedKeys::new([peer_key]));

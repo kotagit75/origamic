@@ -112,7 +112,7 @@ There are other examples as well.
 
 ### ~v0.2.0
 
-- [x] Implement `OrderedFactory` to guarantee order
+- [x] Implement `OrderingFactory` to guarantee order
 - [x] Implement layer construction functions in `NetworkBuilder` for each `Factory` using the Extension Trait pattern
 - [x] Fix bugs in the encryption layer `NoiseFactory`
 - [x] Improve documentation comments

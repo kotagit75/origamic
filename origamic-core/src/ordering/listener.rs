@@ -1,20 +1,20 @@
 use crate::{
     factory::{Factory, Listener},
-    ordered::stream::OrderedStream,
+    ordering::stream::OrderingStream,
 };
 
-pub struct OrderedListener<F: Factory> {
+pub struct OrderingListener<F: Factory> {
     inner: F::Listener,
 }
 
-impl<F: Factory> OrderedListener<F> {
+impl<F: Factory> OrderingListener<F> {
     pub fn new(inner: F::Listener) -> Self {
         Self { inner }
     }
 }
 
-impl<F: Factory> Listener for OrderedListener<F> {
-    type Stream = OrderedStream;
+impl<F: Factory> Listener for OrderingListener<F> {
+    type Stream = OrderingStream;
     type Address = F::Address;
 
     fn accept(
@@ -26,7 +26,7 @@ impl<F: Factory> Listener for OrderedListener<F> {
     > {
         Box::pin(async move {
             let (stream, address) = self.inner.accept().await?;
-            Ok((OrderedStream::new(stream), address))
+            Ok((OrderingStream::new(stream), address))
         })
     }
 }

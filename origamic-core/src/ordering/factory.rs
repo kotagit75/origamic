@@ -1,24 +1,24 @@
 use crate::{
     discovery::PeerDiscovery,
     factory::Factory,
-    ordered::{listener::OrderedListener, stream::OrderedStream},
+    ordering::{listener::OrderingListener, stream::OrderingStream},
 };
 
 #[derive(Clone)]
-pub struct OrderedFactory<F: Factory> {
+pub struct OrderingFactory<F: Factory> {
     inner: F,
 }
 
-impl<F: Factory> OrderedFactory<F> {
+impl<F: Factory> OrderingFactory<F> {
     pub fn new(inner: F) -> Self {
         Self { inner }
     }
 }
 
-impl<F: Factory> Factory for OrderedFactory<F> {
+impl<F: Factory> Factory for OrderingFactory<F> {
     type Address = F::Address;
-    type Stream = OrderedStream;
-    type Listener = OrderedListener<F>;
+    type Stream = OrderingStream;
+    type Listener = OrderingListener<F>;
 
     fn connect(
         &self,
@@ -27,7 +27,7 @@ impl<F: Factory> Factory for OrderedFactory<F> {
         let future = self.inner.connect(addr);
         Box::pin(async move {
             let inner_stream = future.await?;
-            Ok(OrderedStream::new(inner_stream))
+            Ok(OrderingStream::new(inner_stream))
         })
     }
 
@@ -36,7 +36,7 @@ impl<F: Factory> Factory for OrderedFactory<F> {
         bind_addr: Option<Self::Address>,
     ) -> std::pin::Pin<Box<dyn Future<Output = std::io::Result<Self::Listener>> + Send>> {
         let future = self.inner.listen(bind_addr);
-        Box::pin(async move { Ok(OrderedListener::new(future.await?)) })
+        Box::pin(async move { Ok(OrderingListener::new(future.await?)) })
     }
 
     fn address(&self) -> Option<Self::Address> {
@@ -44,7 +44,7 @@ impl<F: Factory> Factory for OrderedFactory<F> {
     }
 }
 
-impl<F: Factory + PeerDiscovery> PeerDiscovery for OrderedFactory<F> {
+impl<F: Factory + PeerDiscovery> PeerDiscovery for OrderingFactory<F> {
     type Address = <F as PeerDiscovery>::Address;
     fn known_peers(&self) -> Vec<Self::Address> {
         self.inner.known_peers()

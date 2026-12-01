@@ -7,7 +7,7 @@ use std::{
 
 use origamic_core::{
     factory::{Factory, Listener},
-    ordered::r#trait::Ordered,
+    ordering::r#trait::Ordering,
 };
 use origamic_noise::{
     NoiseConfig, NoiseFactory, NoiseIdentity, PinnedKeys, stream::NoiseStreamExt,
@@ -39,7 +39,7 @@ impl MemoryFactory {
     }
 }
 
-impl Ordered for RecordingStream {}
+impl Ordering for RecordingStream {}
 
 impl Factory for MemoryFactory {
     type Stream = RecordingStream;

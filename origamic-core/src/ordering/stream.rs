@@ -4,20 +4,20 @@ use std::task::{Context, Poll};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, DuplexStream, ReadBuf};
 use tokio_util::codec::Framed;
 
-use crate::ordered::packet::PacketCodec;
-use crate::ordered::state::{Action, OrderedState};
-use crate::ordered::r#trait::Ordered;
+use crate::ordering::packet::PacketCodec;
+use crate::ordering::state::{Action, OrderingState};
+use crate::ordering::r#trait::Ordering;
 
 const MAX_PACKET_DATA: usize = 1024;
 const RETRANSMIT_INTERVAL: std::time::Duration = std::time::Duration::from_millis(200);
 
-pub struct OrderedSession<S> {
+pub struct OrderingSession<S> {
     framed: Framed<S, PacketCodec>,
     duplex_stream: DuplexStream,
-    state: OrderedState,
+    state: OrderingState,
 }
 
-impl<S> OrderedSession<S>
+impl<S> OrderingSession<S>
 where
     S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
 {
@@ -25,7 +25,7 @@ where
         Self {
             framed: Framed::new(stream, PacketCodec),
             duplex_stream,
-            state: OrderedState::new(),
+            state: OrderingState::new(),
         }
     }
 
@@ -90,18 +90,18 @@ where
     }
 }
 
-pub struct OrderedStream {
+pub struct OrderingStream {
     inner: DuplexStream,
 }
 
-impl OrderedStream {
+impl OrderingStream {
     pub fn new<S>(stream: S) -> Self
     where
         S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
     {
         let (client_io, worker_io) = tokio::io::duplex(8192);
 
-        let session = OrderedSession::new(stream, worker_io);
+        let session = OrderingSession::new(stream, worker_io);
         tokio::spawn(async move {
             session.run_loop().await;
         });
@@ -110,9 +110,9 @@ impl OrderedStream {
     }
 }
 
-impl Ordered for OrderedStream {}
+impl Ordering for OrderingStream {}
 
-impl AsyncRead for OrderedStream {
+impl AsyncRead for OrderingStream {
     fn poll_read(
         mut self: Pin<&mut Self>,
         cx: &mut Context<'_>,
@@ -122,7 +122,7 @@ impl AsyncRead for OrderedStream {
     }
 }
 
-impl AsyncWrite for OrderedStream {
+impl AsyncWrite for OrderingStream {
     fn poll_write(
         mut self: Pin<&mut Self>,
         cx: &mut Context<'_>,
@@ -146,10 +146,10 @@ mod tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     #[tokio::test]
-    async fn ordered_stream_transfers_large_payload_in_bounded_packets() {
+    async fn ordering_stream_transfers_large_payload_in_bounded_packets() {
         let (left, right) = tokio::io::duplex(64 * 1024);
-        let mut left = OrderedStream::new(left);
-        let mut right = OrderedStream::new(right);
+        let mut left = OrderingStream::new(left);
+        let mut right = OrderingStream::new(right);
         let payload = vec![0x5a; 32 * 1024];
 
         let write = tokio::spawn(async move {
@@ -163,7 +163,7 @@ mod tests {
             right.read_exact(&mut received),
         )
         .await
-        .expect("ordered stream read timed out")
+        .expect("ordering stream read timed out")
         .unwrap();
         assert_eq!(received, vec![0x5a; 32 * 1024]);
         assert_eq!(right.read(&mut [0u8; 1]).await.unwrap(), 0);
