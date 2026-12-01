@@ -8,6 +8,8 @@
 use std::collections::{HashSet, VecDeque};
 use std::time::{Duration, Instant};
 
+use uuid::Uuid;
+
 const DEFAULT_SEEN_CACHE_TTL_SECS: u64 = 60;
 const DEFAULT_SEEN_CACHE_CAPACITY: usize = 10_000;
 
@@ -19,9 +21,9 @@ const DEFAULT_SEEN_CACHE_CAPACITY: usize = 10_000;
 /// make room for the new one.
 pub struct SeenCache {
     /// The set of message IDs currently considered "seen".
-    seen: HashSet<String>,
+    seen: HashSet<Uuid>,
     /// Insertion-ordering queue used for TTL eviction and capacity enforcement.
-    order: VecDeque<(String, Instant)>,
+    order: VecDeque<(Uuid, Instant)>,
     /// How long a message ID is retained before it is eligible for eviction.
     ttl: Duration,
     /// Maximum number of entries held in memory at any given time.
@@ -54,7 +56,7 @@ impl SeenCache {
     /// Returns `false` if `id` was already present (duplicate message).
     ///
     /// Expired entries are evicted before the lookup is performed.
-    pub fn check_and_insert(&mut self, id: &str) -> bool {
+    pub fn check_and_insert(&mut self, id: &Uuid) -> bool {
         self.cleanup();
 
         if self.seen.contains(id) {
@@ -69,13 +71,13 @@ impl SeenCache {
         }
 
         let now = Instant::now();
-        self.seen.insert(id.to_string());
-        self.order.push_back((id.to_string(), now));
+        self.seen.insert(id.to_owned());
+        self.order.push_back((id.to_owned(), now));
         true
     }
 
     /// Return `true` if `id` is currently in the cache (without inserting).
-    pub fn contains(&self, id: &str) -> bool {
+    pub fn contains(&self, id: &Uuid) -> bool {
         self.seen.contains(id)
     }
 
@@ -102,22 +104,28 @@ mod tests {
     fn check_and_insert_rejects_duplicates_until_capacity_eviction() {
         let mut cache = SeenCache::new(Duration::from_secs(60), 2);
 
-        assert!(cache.check_and_insert("first"));
-        assert!(!cache.check_and_insert("first"));
-        assert!(cache.check_and_insert("second"));
-        assert!(cache.check_and_insert("third"));
-        assert!(!cache.contains("first"));
-        assert!(cache.contains("second"));
-        assert!(cache.contains("third"));
-        assert!(cache.check_and_insert("first"));
+        let first = Uuid::new_v4();
+        let second = Uuid::new_v4();
+        let third = Uuid::new_v4();
+
+        assert!(cache.check_and_insert(&first));
+        assert!(!cache.check_and_insert(&first));
+        assert!(cache.check_and_insert(&second));
+        assert!(cache.check_and_insert(&third));
+        assert!(!cache.contains(&first));
+        assert!(cache.contains(&second));
+        assert!(cache.contains(&third));
+        assert!(cache.check_and_insert(&first));
     }
 
     #[test]
     fn expired_entries_are_removed_before_duplicate_check() {
         let mut cache = SeenCache::new(Duration::ZERO, 4);
 
-        assert!(cache.check_and_insert("message"));
+        let message = Uuid::new_v4();
+
+        assert!(cache.check_and_insert(&message));
         std::thread::sleep(Duration::from_millis(1));
-        assert!(cache.check_and_insert("message"));
+        assert!(cache.check_and_insert(&message));
     }
 }

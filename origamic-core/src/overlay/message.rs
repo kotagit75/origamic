@@ -37,12 +37,14 @@ use crate::overlay::address::OverlayAddress;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GossipMessage {
     /// UUID of the overlay network this message belongs to.
+    #[serde(with = "uuid::serde::compact")]
     pub network_id: Uuid,
     /// Unique message identifier (typically a UUID string) used for
     /// deduplication in the [`SeenCache`].
     ///
     /// [`SeenCache`]: crate::gossip::cache::SeenCache
-    pub id: String,
+    #[serde(with = "uuid::serde::compact")]
+    pub id: Uuid,
     /// [`OverlayAddress`] of the node that originally created and signed this
     /// message.
     pub sender: OverlayAddress,
@@ -77,7 +79,7 @@ impl GossipMessage {
         network_id: Uuid,
         sender: OverlayAddress,
         recipient: Option<OverlayAddress>,
-        id: String,
+        id: Uuid,
         payload: Vec<u8>,
         ttl: u8,
     ) -> Self {
@@ -104,7 +106,7 @@ impl GossipMessage {
         network_id: Uuid,
         sender: OverlayAddress,
         recipient: Option<OverlayAddress>,
-        id: String,
+        id: Uuid,
         payload: Vec<u8>,
         ttl: u8,
         is_control: bool,
@@ -129,7 +131,7 @@ impl GossipMessage {
         signing_key: &SigningKey,
         network_id: Uuid,
         sender: OverlayAddress,
-        id: String,
+        id: Uuid,
         payload: Vec<u8>,
         ttl: u8,
     ) -> Self {
@@ -143,7 +145,7 @@ impl GossipMessage {
         signing_key: &SigningKey,
         network_id: Uuid,
         sender: OverlayAddress,
-        id: String,
+        id: Uuid,
         payload: Vec<u8>,
         ttl: u8,
     ) -> Self {
@@ -167,7 +169,7 @@ impl GossipMessage {
     /// the TTL without invalidating the signature.
     pub fn digest_bytes(
         network_id: &Uuid,
-        id: &str,
+        id: &Uuid,
         sender: &OverlayAddress,
         recipient: &Option<OverlayAddress>,
         payload: &[u8],
@@ -397,7 +399,7 @@ mod tests {
             Uuid::from_u128(7),
             sender,
             Some(recipient),
-            "message-id".to_owned(),
+            Uuid::new_v4(),
             b"payload".to_vec(),
             4,
         );
@@ -407,7 +409,7 @@ mod tests {
         assert!(message.verify());
 
         let decoded = GossipMessage::decode(&message.encode().unwrap()).unwrap();
-        assert_eq!(decoded.id, "message-id");
+        assert_eq!(decoded.id, Uuid::new_v4());
         assert_eq!(decoded.sender, sender);
         assert_eq!(decoded.recipient, Some(recipient));
         assert_eq!(decoded.payload, b"payload");
@@ -423,7 +425,7 @@ mod tests {
             &signing_key,
             Uuid::from_u128(9),
             sender,
-            "signed".to_owned(),
+            Uuid::new_v4(),
             b"original".to_vec(),
             5,
         );

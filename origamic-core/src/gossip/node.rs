@@ -228,7 +228,7 @@ impl<F: ?Sized + Factory> GossipNode<F> {
             self.peer_store.sample_peers(10),
         );
         if let Ok(payload) = pex.encode() {
-            let id = Uuid::new_v4().to_string();
+            let id = Uuid::new_v4();
             let msg = GossipMessage::new_control(
                 &self.keypair.signing_key,
                 self.network_id,
@@ -297,7 +297,7 @@ impl<F: ?Sized + Factory> GossipNode<F> {
         recipient: Option<OverlayAddress>,
         payload: Vec<u8>,
     ) -> GossipMessage {
-        let id = Uuid::new_v4().to_string();
+        let id = Uuid::new_v4();
         GossipMessage::new_signed(
             &self.keypair.signing_key,
             self.network_id,
