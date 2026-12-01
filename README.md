@@ -79,21 +79,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .build()
         .await?;
 
-    println!("Server Addr: {}", context.address());
+    println!("Server is running on {}", context.address());
 
     let mut listener = context.listen();
-
-    loop {
-        let (stream, addr) = listener.accept().await?;
+    while let Ok((stream, addr)) = listener.accept().await {
         println!("Accepted connection from {}", addr);
-
         tokio::spawn(async move {
             let (mut reader, mut writer) = io::split(stream);
-            if io::copy(&mut reader, &mut writer).await.is_err() {
-                eprintln!("echo stream io copy failed");
-            }
+            let _ = io::copy(&mut reader, &mut writer).await;
         });
     }
+
+    Ok(())
 }
 ```
 

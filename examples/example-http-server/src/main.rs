@@ -27,16 +27,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .build()
         .await?;
 
-    println!("Server Addr: {}", context.address());
+    println!("Server is running on {}", context.address());
 
     let mut listener = context.listen();
-
-    loop {
-        let (stream, addr) = listener.accept().await?;
+    while let Ok((stream, addr)) = listener.accept().await {
         println!("Accepted connection from {}", addr);
 
         let io = TokioIo::new(stream);
-
         tokio::spawn(async move {
             if let Err(e) = http1::Builder::new()
                 .serve_connection(io, service_fn(handler))
@@ -46,4 +43,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
         });
     }
+
+    Ok(())
 }
