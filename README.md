@@ -136,6 +136,7 @@ There are other examples as well.
 
 - [x] Enable a more concise representation of `NetworkBuilder`
 - [x] Fix a bug where pending handshakes in `NoiseListener` block other connections
+- [ ] Speed up communication in `OverlayContext`
 - [ ] Expand `Decorator`
 - [ ] Encode `GossipMessage` more compactly (e.g., encoding UUIDs as raw bytes)
 - [ ] Implement a `Factory` for communication logging
