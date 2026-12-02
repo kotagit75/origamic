@@ -1,6 +1,6 @@
 ---
 name: enhancement_template
-about: A template for adding new features
+about: Template for adding new features
 title: ''
 labels: enhancement
 assignees: ''
