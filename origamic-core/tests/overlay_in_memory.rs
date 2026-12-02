@@ -16,6 +16,7 @@ use uuid::Uuid;
 #[derive(Clone, Default)]
 struct MemoryNetwork {
     listeners: Arc<Mutex<HashMap<u8, mpsc::Sender<(DuplexStream, u8)>>>>,
+    connection_counts: Arc<Mutex<HashMap<(u8, u8), usize>>>,
 }
 
 impl MemoryNetwork {
@@ -24,6 +25,15 @@ impl MemoryNetwork {
             network: self.clone(),
             local_addr,
         }
+    }
+
+    async fn connection_count(&self, from: u8, to: u8) -> usize {
+        self.connection_counts
+            .lock()
+            .await
+            .get(&(from, to))
+            .copied()
+            .unwrap_or_default()
     }
 }
 
@@ -74,6 +84,12 @@ impl Factory for MemoryFactory {
                 .get(&addr)
                 .cloned()
                 .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "peer is not listening"))?;
+            *network
+                .connection_counts
+                .lock()
+                .await
+                .entry((local_addr, addr))
+                .or_default() += 1;
             let (outgoing, incoming) = tokio::io::duplex(16 * 1024);
             sender
                 .send((incoming, local_addr))
@@ -110,6 +126,66 @@ impl Factory for MemoryFactory {
     fn address(&self) -> Option<Self::Address> {
         Some(self.local_addr)
     }
+}
+
+#[tokio::test]
+async fn reuses_peer_connection_for_multiple_stream_frames() {
+    let network = MemoryNetwork::default();
+    let network_id = Uuid::from_u128(40);
+    let sender = OverlayContext::try_new(
+        network_id,
+        origamic_core::overlay::address::Keypair::generate(),
+        Arc::new(network.factory(4)),
+        vec![5],
+    )
+    .await
+    .unwrap();
+    let receiver = OverlayContext::try_new(
+        network_id,
+        origamic_core::overlay::address::Keypair::generate(),
+        Arc::new(network.factory(5)),
+        vec![4],
+    )
+    .await
+    .unwrap();
+
+    timeout(Duration::from_secs(5), async {
+        while !sender.known_peers().contains(&receiver.address())
+            || !receiver.known_peers().contains(&sender.address())
+        {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("overlay peers were not discovered");
+
+    let mut receiver_listener = receiver.listen();
+    let mut outbound = sender.connect(receiver.address()).await.unwrap();
+    outbound.write_all(b"first").await.unwrap();
+    let (mut inbound, _) = timeout(Duration::from_secs(5), receiver_listener.accept())
+        .await
+        .expect("incoming stream timed out")
+        .unwrap();
+    let mut first = [0; 5];
+    timeout(Duration::from_secs(5), inbound.read_exact(&mut first))
+        .await
+        .expect("first stream frame timed out")
+        .unwrap();
+    assert_eq!(&first, b"first");
+
+    let connections_after_first = network.connection_count(4, 5).await;
+    outbound.write_all(b"second").await.unwrap();
+    let mut second = [0; 6];
+    timeout(Duration::from_secs(5), inbound.read_exact(&mut second))
+        .await
+        .expect("second stream frame timed out")
+        .unwrap();
+    assert_eq!(&second, b"second");
+    assert_eq!(
+        network.connection_count(4, 5).await,
+        connections_after_first,
+        "the second message should reuse the established peer connection"
+    );
 }
 
 #[tokio::test]

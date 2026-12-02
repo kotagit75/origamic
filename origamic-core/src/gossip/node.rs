@@ -17,8 +17,8 @@
 //! event loop.
 
 use bytes::Bytes;
-use futures_util::{SinkExt, StreamExt};
-use std::sync::Arc;
+use futures_util::{SinkExt, StreamExt, future::join_all};
+use std::{collections::HashMap, sync::Arc};
 use tokio::sync::mpsc;
 use tokio_util::codec::{Framed, LengthDelimitedCodec};
 use uuid::Uuid;
@@ -32,6 +32,8 @@ use crate::{
     },
 };
 
+const PEER_SEND_QUEUE_SIZE: usize = 256;
+
 /// A message originating from the local application that should be broadcast
 /// (or unicast) into the gossip network.
 ///
@@ -43,8 +45,8 @@ pub struct OutgoingLocalMessage {
     pub recipient: Option<OverlayAddress>,
     /// Raw application payload bytes.
     pub payload: Vec<u8>,
-    /// Optional oneshot sender that is fired once the message has been
-    /// dispatched to all known peers.
+    /// Optional oneshot sender fired once the message has been queued for all
+    /// known peers.
     pub done_tx: Option<tokio::sync::oneshot::Sender<()>>,
 }
 
@@ -69,8 +71,8 @@ impl OutgoingLocalMessage {
 
     /// Create a unicast message with a completion notification channel.
     ///
-    /// `done_tx` will be signalled once the message has been sent to all
-    /// currently reachable peers.
+    /// `done_tx` will be signalled once the message has been queued for all
+    /// currently known peers. It does not confirm remote delivery.
     pub fn to_with_done(
         recipient: OverlayAddress,
         payload: Vec<u8>,
@@ -132,6 +134,7 @@ pub struct GossipNode<F: ?Sized + Factory> {
     pub upper_tx: mpsc::Sender<GossipMessage>,
     /// Default TTL assigned to freshly created messages.
     pub default_ttl: u8,
+    peer_senders: HashMap<F::Address, mpsc::Sender<Bytes>>,
 }
 
 impl<F: ?Sized + Factory> GossipNode<F> {
@@ -181,6 +184,7 @@ impl<F: ?Sized + Factory> GossipNode<F> {
             peer_rx,
             upper_tx,
             default_ttl,
+            peer_senders: HashMap::new(),
         };
 
         tokio::spawn(node.run());
@@ -199,7 +203,7 @@ impl<F: ?Sized + Factory> GossipNode<F> {
     /// Run the gossip event loop until all senders are dropped.
     pub async fn run(mut self) {
         // Announce ourselves immediately so peers learn our address.
-        self.send_peer_exchange();
+        self.send_peer_exchange().await;
 
         let mut discovery_interval = tokio::time::interval(tokio::time::Duration::from_secs(3));
         discovery_interval.tick().await;
@@ -207,7 +211,7 @@ impl<F: ?Sized + Factory> GossipNode<F> {
         loop {
             tokio::select! {
                 _ = discovery_interval.tick() => {
-                    self.send_peer_exchange();
+                    self.send_peer_exchange().await;
                 }
                 Some(local_msg) = self.local_rx.recv() => {
                     self.handle_local(local_msg).await;
@@ -222,7 +226,7 @@ impl<F: ?Sized + Factory> GossipNode<F> {
 
     /// Build and broadcast a PEX control message containing our own listen
     /// address and a random sample of known peers.
-    fn send_peer_exchange(&mut self) {
+    async fn send_peer_exchange(&mut self) {
         let pex = PeerExchangePayload::new(
             self.peer_store.self_addr().cloned(),
             self.peer_store.sample_peers(10),
@@ -238,7 +242,7 @@ impl<F: ?Sized + Factory> GossipNode<F> {
                 self.default_ttl,
             );
             self.cache.check_and_insert(&msg.id);
-            self.broadcast(&msg);
+            self.broadcast(&msg).await;
         }
     }
 
@@ -247,7 +251,7 @@ impl<F: ?Sized + Factory> GossipNode<F> {
         let done_tx = local_msg.done_tx;
         let msg = self.create_signed_message(local_msg.recipient, local_msg.payload);
         self.cache.check_and_insert(&msg.id);
-        self.broadcast_with_done(&msg, done_tx);
+        self.broadcast_with_done(&msg, done_tx).await;
     }
 
     /// Handle a message received from a peer.
@@ -282,12 +286,12 @@ impl<F: ?Sized + Factory> GossipNode<F> {
                 self.peer_store.add_peers(pex.known_peers);
             }
             // Control messages are still relayed to maintain network connectivity.
-            self.maybe_relay(&msg);
+            self.maybe_relay(&msg).await;
             return;
         }
 
         // 4. Relay then deliver
-        self.maybe_relay(&msg);
+        self.maybe_relay(&msg).await;
         self.maybe_deliver_upper(msg).await;
     }
 
@@ -310,11 +314,11 @@ impl<F: ?Sized + Factory> GossipNode<F> {
     }
 
     /// Forward `msg` to all peers after decrementing its TTL, if TTL > 1.
-    fn maybe_relay(&self, msg: &GossipMessage) {
+    async fn maybe_relay(&mut self, msg: &GossipMessage) {
         if msg.ttl > 1 {
             let mut relay_msg = msg.clone();
             relay_msg.ttl -= 1;
-            self.broadcast(&relay_msg);
+            self.broadcast(&relay_msg).await;
         }
     }
 
@@ -327,14 +331,13 @@ impl<F: ?Sized + Factory> GossipNode<F> {
     }
 
     /// Fan out `msg` to all currently known peers (fire-and-forget).
-    fn broadcast(&self, msg: &GossipMessage) {
-        self.broadcast_with_done(msg, None);
+    async fn broadcast(&mut self, msg: &GossipMessage) {
+        self.broadcast_with_done(msg, None).await;
     }
 
-    /// Fan out `msg` to all currently known peers and optionally signal
-    /// `done_tx` when the last peer send completes.
-    fn broadcast_with_done(
-        &self,
+    /// Fan out `msg` to all currently known peer queues.
+    async fn broadcast_with_done(
+        &mut self,
         msg: &GossipMessage,
         done_tx: Option<tokio::sync::oneshot::Sender<()>>,
     ) {
@@ -354,30 +357,60 @@ impl<F: ?Sized + Factory> GossipNode<F> {
             return;
         }
 
-        let total = peers.len();
-        let counter = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-        let done_tx_shared = Arc::new(tokio::sync::Mutex::new(done_tx));
-
-        for peer_addr in peers {
-            let factory = self.lower_factory.clone();
-            let data = bytes.clone();
-            let counter = counter.clone();
-            let done_tx_shared = done_tx_shared.clone();
-
-            tokio::spawn(async move {
-                if let Ok(stream) = factory.connect(peer_addr).await {
-                    let mut framed = Framed::new(stream, LengthDelimitedCodec::new());
-                    let _ = framed.send(data).await;
-                }
-                let prev = counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                if prev + 1 == total
-                    && let Some(tx) = done_tx_shared.lock().await.take()
-                {
-                    let _ = tx.send(());
-                }
-            });
+        let senders = peers
+            .iter()
+            .map(|peer_addr| self.peer_sender(peer_addr))
+            .collect::<Vec<_>>();
+        join_all(senders.into_iter().map(|sender| {
+            let bytes = bytes.clone();
+            async move { sender.send(bytes).await }
+        }))
+        .await;
+        if let Some(tx) = done_tx {
+            let _ = tx.send(());
         }
     }
+
+    fn peer_sender(&mut self, peer_addr: &F::Address) -> mpsc::Sender<Bytes> {
+        if let Some(sender) = self.peer_senders.get(peer_addr)
+            && !sender.is_closed()
+        {
+            return sender.clone();
+        }
+
+        let sender = spawn_peer_sender(self.lower_factory.clone(), peer_addr.clone());
+        self.peer_senders.insert(peer_addr.clone(), sender.clone());
+        sender
+    }
+}
+
+fn spawn_peer_sender<F: ?Sized + Factory>(
+    factory: Arc<F>,
+    peer_addr: F::Address,
+) -> mpsc::Sender<Bytes> {
+    let (sender, mut receiver) = mpsc::channel(PEER_SEND_QUEUE_SIZE);
+    tokio::spawn(async move {
+        let mut connection = None;
+        while let Some(message) = receiver.recv().await {
+            if connection.is_none() {
+                let Ok(stream) = factory.connect(peer_addr.clone()).await else {
+                    continue;
+                };
+                connection = Some(Framed::new(stream, LengthDelimitedCodec::new()));
+            }
+
+            if connection
+                .as_mut()
+                .expect("connection initialized")
+                .send(message)
+                .await
+                .is_err()
+            {
+                connection = None;
+            }
+        }
+    });
+    sender
 }
 
 /// Read length-delimited gossip frames from `stream` and forward each decoded
@@ -410,4 +443,117 @@ where
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        future::Future,
+        io,
+        pin::Pin,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+    use tokio::{
+        io::DuplexStream,
+        sync::mpsc,
+        time::{Duration, timeout},
+    };
+
+    struct MockListener;
+
+    impl crate::factory::Listener for MockListener {
+        type Stream = DuplexStream;
+        type Address = u8;
+
+        fn accept(
+            &mut self,
+        ) -> Pin<
+            Box<dyn Future<Output = io::Result<(Self::Stream, Option<Self::Address>)>> + Send + '_>,
+        > {
+            Box::pin(async { Err(io::Error::new(io::ErrorKind::Unsupported, "not used")) })
+        }
+    }
+
+    struct MockFactory {
+        connections: mpsc::UnboundedSender<DuplexStream>,
+        connect_count: Arc<AtomicUsize>,
+    }
+
+    impl Factory for MockFactory {
+        type Stream = DuplexStream;
+        type Listener = MockListener;
+        type Address = u8;
+
+        fn connect(
+            &self,
+            _addr: Self::Address,
+        ) -> Pin<Box<dyn Future<Output = io::Result<Self::Stream>> + Send>> {
+            let connections = self.connections.clone();
+            let connect_count = self.connect_count.clone();
+            Box::pin(async move {
+                connect_count.fetch_add(1, Ordering::SeqCst);
+                let (outgoing, incoming) = tokio::io::duplex(1024);
+                connections
+                    .send(incoming)
+                    .map_err(|_| io::Error::new(io::ErrorKind::BrokenPipe, "test ended"))?;
+                Ok(outgoing)
+            })
+        }
+
+        fn listen(
+            &self,
+            _bind_addr: Option<Self::Address>,
+        ) -> Pin<Box<dyn Future<Output = io::Result<Self::Listener>> + Send>> {
+            Box::pin(async { Err(io::Error::new(io::ErrorKind::Unsupported, "not used")) })
+        }
+
+        fn address(&self) -> Option<Self::Address> {
+            None
+        }
+    }
+
+    #[tokio::test]
+    async fn reconnects_on_a_later_message_after_a_write_failure() {
+        let (connections_tx, mut connections_rx) = mpsc::unbounded_channel();
+        let connect_count = Arc::new(AtomicUsize::new(0));
+        let factory = Arc::new(MockFactory {
+            connections: connections_tx,
+            connect_count: connect_count.clone(),
+        });
+        let sender = spawn_peer_sender(factory, 1);
+
+        sender.send(Bytes::from_static(b"first")).await.unwrap();
+        let first = timeout(Duration::from_secs(2), connections_rx.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        let mut first_framed = Framed::new(first, LengthDelimitedCodec::new());
+        assert_eq!(
+            first_framed.next().await.unwrap().unwrap().as_ref(),
+            b"first"
+        );
+        drop(first_framed);
+
+        sender.send(Bytes::from_static(b"dropped")).await.unwrap();
+        sender
+            .send(Bytes::from_static(b"after reconnect"))
+            .await
+            .unwrap();
+        let second = timeout(Duration::from_secs(2), connections_rx.recv())
+            .await
+            .expect("a later message should establish a replacement connection")
+            .unwrap();
+        let mut second_framed = Framed::new(second, LengthDelimitedCodec::new());
+        assert_eq!(
+            timeout(Duration::from_secs(2), second_framed.next())
+                .await
+                .unwrap()
+                .unwrap()
+                .unwrap()
+                .as_ref(),
+            b"after reconnect"
+        );
+        assert_eq!(connect_count.load(Ordering::SeqCst), 2);
+    }
 }
