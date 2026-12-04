@@ -10,7 +10,7 @@ use origamic_core::{
     ordering::r#trait::Ordering,
 };
 use origamic_noise::{
-    NoiseConfig, NoiseFactory, NoiseIdentity, PinnedKeys, stream::NoiseStreamExt,
+    NoiseConfig, NoiseFactory, NoiseFactoryExt, NoiseIdentity, PinnedKeys, stream::NoiseStreamExt,
 };
 use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, DuplexStream, ReadBuf, duplex},
@@ -175,6 +175,10 @@ async fn factory_connect_and_accept_exchange_encrypted_stream_data() {
         lower.clone(),
         NoiseConfig::new(server_identity.clone())
             .with_verifier(PinnedKeys::new([client_identity.public_key()])),
+    );
+    assert_eq!(
+        client.clone().local_public_key(),
+        client_identity.public_key()
     );
     let mut listener = server.listen(None).await.unwrap();
 

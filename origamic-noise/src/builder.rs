@@ -4,7 +4,7 @@ use origamic_core::{
     builder::NetworkBuilder, factory::Factory, ordering::r#trait::Ordering, stream::IoStream,
 };
 
-use crate::{NoiseConfig, NoiseFactory, NoiseIdentity};
+use crate::{NoiseConfig, NoiseFactory, NoiseFactoryExt, NoiseIdentity};
 
 pub trait NoiseFactoryBuilderExt<O: Ordering + IoStream, A: Factory<Stream = O> + Send> {
     fn noise(

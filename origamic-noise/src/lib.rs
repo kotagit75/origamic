@@ -19,7 +19,7 @@
 //! ```
 //! use origamic_core::{factory::Factory, ordering::r#trait::Ordering, stream::IoStream,};
 //! use origamic_noise::{
-//!     NoiseConfig, NoiseFactory, NoiseIdentity, PinnedKeys,
+//!     NoiseConfig, NoiseFactory, NoiseFactoryExt, NoiseIdentity, PinnedKeys,
 //! };
 //!
 //! fn wrap_with_noise<O, F>(inner: F, peer_key: [u8; 32]) -> NoiseFactory<F> where
@@ -36,13 +36,11 @@
 pub mod builder;
 pub mod codec;
 pub mod factory;
-pub mod listener;
 pub mod prelude;
 pub mod stream;
 
 pub use factory::{
-    AcceptAll, AcceptNew, MAX_NOISE_FRAME, NOISE_PARAMS, NoiseConfig, NoiseFactory, NoiseIdentity,
-    PinnedKeys, RemoteStaticKeyVerifier,
+    AcceptAll, AcceptNew, MAX_NOISE_FRAME, NOISE_PARAMS, NoiseConfig, NoiseDecorator, NoiseFactory,
+    NoiseFactoryExt, NoiseIdentity, PinnedKeys, RemoteStaticKeyVerifier,
 };
-pub use listener::NoiseListener;
 pub use stream::NoiseStream;

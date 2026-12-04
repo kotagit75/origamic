@@ -1,18 +1,17 @@
 //! Noise identity, verification policy, configuration, and [`Factory`] adapter.
 
-use std::{future::Future, pin::Pin, sync::Arc};
+use std::{future::Future, sync::Arc};
 
 use origamic_core::{
-    discovery::PeerDiscovery, factory::Factory, ordering::r#trait::Ordering, stream::IoStream,
+    decorator::{factory::DecoratedFactory, stream::Decorator},
+    factory::Factory,
+    stream::IoStream,
 };
 use snow::{Builder, params::NoiseParams};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use x25519_dalek::{PublicKey, StaticSecret};
 
-use crate::{
-    listener::NoiseListener,
-    stream::{NoiseStream, NoiseStreamExt},
-};
+use crate::stream::{NoiseStream, NoiseStreamExt};
 
 /// Noise protocol suite used by this transport.
 ///
@@ -208,93 +207,88 @@ impl NoiseConfig {
     }
 }
 
-/// A [`Factory`] adapter that establishes a Noise session over each lower
-/// transport connection.
+/// Noise handshake decorator used by [`NoiseFactory`].
 ///
-/// `connect` performs the initiator side of the handshake; streams returned
-/// by `listen` perform the responder side. The resulting stream carries
-/// encrypted Noise records while preserving the lower factory's address
-/// type.
+/// It initiates the handshake for outgoing connections and responds to the
+/// handshake for accepted connections.
 #[derive(Clone)]
-pub struct NoiseFactory<F: Factory> {
-    inner: F,
+pub struct NoiseDecorator {
     config: NoiseConfig,
 }
 
-impl<O, F> NoiseFactory<F>
-where
-    O: Ordering + IoStream + Send + Unpin + 'static,
-    F: Factory<Stream = O>,
-{
-    /// Wraps `inner` with a Noise layer using `identity` and the default
-    /// [`AcceptAll`] remote-key policy.
-    pub fn new(inner: F, identity: NoiseIdentity) -> Self {
-        Self {
-            inner,
-            config: NoiseConfig::new(identity),
-        }
+impl NoiseDecorator {
+    /// Creates a Noise decorator using `config` for all connections.
+    pub fn new(config: NoiseConfig) -> Self {
+        Self { config }
     }
 
-    /// Wraps `inner` with the supplied Noise configuration.
-    pub fn with_config(inner: F, config: NoiseConfig) -> Self {
-        Self { inner, config }
-    }
-
-    /// Returns the factory's local Noise static public key.
+    /// Returns the local Noise static public key used by this decorator.
     pub fn local_public_key(&self) -> [u8; 32] {
         self.config.identity.public_key()
     }
 }
 
-impl<O, F> Factory for NoiseFactory<F>
-where
-    O: Ordering + IoStream + Send + Unpin + 'static,
-    F: Factory<Stream = O>,
-{
-    type Stream = NoiseStream<F::Stream>;
-    type Listener = NoiseListener<F>;
-    type Address = F::Address;
+impl Decorator for NoiseDecorator {
+    type OutputStream<S>
+        = NoiseStream<S>
+    where
+        S: IoStream + Unpin + Send + 'static;
 
-    fn connect(
+    fn connect<S>(
         &self,
-        addr: Self::Address,
-    ) -> Pin<Box<dyn Future<Output = std::io::Result<Self::Stream>> + Send>> {
-        let lower_future = self.inner.connect(addr);
-        let config = self.config.clone();
-        Box::pin(async move {
-            let lower = lower_future.await?;
-            perform_initiator_handshake(lower, &config).await
-        })
+        stream: S,
+    ) -> impl Future<Output = std::io::Result<Self::OutputStream<S>>> + Send
+    where
+        S: IoStream + Unpin + Send + 'static,
+    {
+        perform_initiator_handshake(stream, &self.config)
     }
 
-    fn listen(
+    fn accept<S>(
         &self,
-        bind_addr: Option<Self::Address>,
-    ) -> Pin<Box<dyn Future<Output = std::io::Result<Self::Listener>> + Send>> {
-        let lower_future = self.inner.listen(bind_addr);
-        let config = self.config.clone();
-        Box::pin(async move {
-            let inner = lower_future.await?;
-            Ok(NoiseListener::new(inner, config))
-        })
-    }
-
-    fn address(&self) -> Option<Self::Address> {
-        self.inner.address()
+        stream: S,
+    ) -> impl Future<Output = std::io::Result<Self::OutputStream<S>>> + Send
+    where
+        S: IoStream + Unpin + Send + 'static,
+    {
+        perform_responder_handshake(stream, &self.config)
     }
 }
 
-impl<O, F> PeerDiscovery for NoiseFactory<F>
-where
-    O: Ordering + IoStream + Send + Unpin + 'static,
-    F: Factory<Stream = O> + PeerDiscovery,
-{
-    type Address = <F as PeerDiscovery>::Address;
-    fn known_peers(&self) -> Vec<Self::Address> {
-        self.inner.known_peers()
+/// Noise-enabled [`DecoratedFactory`] using [`NoiseDecorator`].
+///
+/// The decorator initiates Noise handshakes for outgoing connections and
+/// responds to handshakes on accepted connections.
+pub type NoiseFactory<F> = DecoratedFactory<F, NoiseDecorator>;
+
+/// Constructors and Noise-specific accessors for [`NoiseFactory`].
+pub trait NoiseFactoryExt: Sized {
+    /// Lower factory wrapped by the Noise decorator.
+    type Inner: Factory;
+
+    /// Wraps a lower factory with Noise using the default [`AcceptAll`] policy.
+    fn new(inner: Self::Inner, identity: NoiseIdentity) -> Self;
+
+    /// Wraps a lower factory with Noise using the supplied configuration.
+    fn with_config(inner: Self::Inner, config: NoiseConfig) -> Self;
+
+    /// Returns the local Noise static public key used by this factory.
+    fn local_public_key(&self) -> [u8; 32];
+}
+
+impl<F: Factory> NoiseFactoryExt for NoiseFactory<F> {
+    type Inner = F;
+
+    fn new(inner: Self::Inner, identity: NoiseIdentity) -> Self {
+        DecoratedFactory::with_decorator(inner, NoiseDecorator::new(NoiseConfig::new(identity)))
     }
-    fn subscribe_peers(&self) -> tokio::sync::broadcast::Receiver<Self::Address> {
-        self.inner.subscribe_peers()
+
+    fn with_config(inner: Self::Inner, config: NoiseConfig) -> Self {
+        DecoratedFactory::with_decorator(inner, NoiseDecorator::new(config))
+    }
+
+    fn local_public_key(&self) -> [u8; 32] {
+        self.decorator().local_public_key()
     }
 }
 
