@@ -1,13 +1,11 @@
 //! Transport stream decorators.
 //!
-//! This module provides a generic wrapper layer for [`crate::factory::Factory`]
-//! implementations. A decorator can transform bytes or behavior on top of an
-//! existing transport without changing the transport address or listener API.
-//!
-//! The [`decorate::Decorate`] trait supplies stateless, copyable byte
-//! transformations for outgoing and incoming streams.
+//! This module provides a wrapper for [`crate::factory::Factory`]
+//! implementations. A [`stream::Decorator`] converts lower-layer streams into
+//! decorated streams and can use separate setup procedures for outgoing and
+//! accepted connections. [`factory::DecoratedFactory`] applies it to both
+//! directions while preserving the lower factory's address type.
 
-pub mod decorate;
 pub mod factory;
 pub mod listener;
 pub mod stream;
