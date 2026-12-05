@@ -4,8 +4,9 @@ use std::io;
 
 use crate::{
     builder::NetworkBuilder,
+    decorator::builder::DecoratedFactoryBuilderExt,
     factory::Factory,
-    ordering::factory::{OrderingFactory, OrderingFactoryExt},
+    ordering::{decorator::OrderingDecorator, factory::OrderingFactory},
 };
 
 /// Adds an [`OrderingFactory`] above the current factory in a builder.
@@ -26,6 +27,6 @@ impl<A: Factory + Send, F: Future<Output = io::Result<A>> + Send> OrderingFactor
     fn ordering(
         self,
     ) -> NetworkBuilder<impl Future<Output = io::Result<OrderingFactory<A>>> + Send> {
-        self.layer(async |inner| Ok(OrderingFactory::new(inner)))
+        self.decorate(OrderingDecorator::new())
     }
 }
