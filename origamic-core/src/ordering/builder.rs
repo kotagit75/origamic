@@ -1,6 +1,10 @@
 use std::io;
 
-use crate::{builder::NetworkBuilder, factory::Factory, ordering::factory::OrderingFactory};
+use crate::{
+    builder::NetworkBuilder,
+    factory::Factory,
+    ordering::factory::{OrderingFactory, OrderingFactoryExt},
+};
 
 pub trait OrderingFactoryBuilderExt<A: Factory> {
     fn ordering(
