@@ -115,7 +115,7 @@ There are other examples as well.
 - [x] Enable a more concise representation of `NetworkBuilder`
 - [x] Run Noise handshake decoration concurrently so a pending handshake does not block other connections
 - [x] Expand `Decorator`
-- [ ] Speed up communication in `OverlayContext`
+- [x] Speed up communication in `OverlayContext`
 - [ ] Encode `GossipMessage` more compactly (e.g., encoding UUIDs as raw bytes)
 - [ ] Implement a `Factory` for communication logging
 
