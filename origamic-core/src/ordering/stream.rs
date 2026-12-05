@@ -1,3 +1,5 @@
+//! Bidirectional stream adapter implementing ordered, retransmitted delivery.
+
 use futures::{SinkExt, StreamExt};
 use std::pin::Pin;
 use std::task::{Context, Poll};
@@ -11,6 +13,8 @@ use crate::ordering::r#trait::Ordering;
 const MAX_PACKET_DATA: usize = 1024;
 const RETRANSMIT_INTERVAL: std::time::Duration = std::time::Duration::from_millis(200);
 
+/// Background protocol session that transfers data between a lower stream and
+/// the upper side of an [`OrderingStream`].
 pub struct OrderingSession<S> {
     framed: Framed<S, PacketCodec>,
     duplex_stream: DuplexStream,
@@ -21,6 +25,7 @@ impl<S> OrderingSession<S>
 where
     S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
 {
+    /// Creates a session over `stream`, connected to the upper-side duplex end.
     pub fn new(stream: S, duplex_stream: DuplexStream) -> Self {
         Self {
             framed: Framed::new(stream, PacketCodec),
@@ -29,6 +34,7 @@ where
         }
     }
 
+    /// Runs packet receive, data forwarding, and retransmission until closure.
     pub async fn run_loop(mut self) {
         let mut buf = [0u8; MAX_PACKET_DATA];
         let mut local_eof = false;
@@ -90,11 +96,24 @@ where
     }
 }
 
+/// Bidirectional I/O stream that preserves byte order and retransmits lost
+/// ordering packets.
+///
+/// Constructing this adapter starts a background task that exchanges
+/// length-delimited [`Packet`](super::packet::Packet)s with the peer. Data is
+/// delivered to the application in sequence order. The implementation uses
+/// bounded send and receive windows; it is intended to provide ordering above
+/// the lower stream, not to expose packet-level control to the application.
 pub struct OrderingStream {
     inner: DuplexStream,
 }
 
 impl OrderingStream {
+    /// Wraps a lower bidirectional stream with ordering behavior.
+    ///
+    /// The background session starts immediately. Dropping the returned
+    /// stream closes its upper-side connection and lets the session shut down
+    /// after outstanding packets are acknowledged or the lower stream ends.
     pub fn new<S>(stream: S) -> Self
     where
         S: AsyncRead + AsyncWrite + Unpin + Send + 'static,

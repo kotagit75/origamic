@@ -1,3 +1,5 @@
+//! Sequence, acknowledgement, and retransmission state for an ordered stream.
+
 use std::collections::BTreeMap;
 
 use crate::ordering::packet::Packet;
@@ -5,11 +7,19 @@ use crate::ordering::packet::Packet;
 const SEND_WINDOW: usize = 32;
 const RECEIVE_WINDOW: u64 = 64;
 
+/// An action for forwarding data or packets between the application and network.
 pub enum Action {
+    /// Delivers ordered payload bytes to the upper stream.
     SendToUpper(Vec<u8>),
+    /// Sends a packet over the lower network stream.
     SendToNetwork(Packet),
 }
 
+/// Mutable protocol state for one ordered stream session.
+///
+/// The sender keeps a bounded window of unacknowledged packets. The receiver
+/// buffers a bounded range of out-of-order packets and releases data to the
+/// upper stream only when all preceding sequences are available.
 pub struct OrderingState {
     snd_seq: u64,
     expected_seq: u64,
@@ -18,6 +28,7 @@ pub struct OrderingState {
 }
 
 impl OrderingState {
+    /// Creates a new session with sequence numbers starting at zero.
     pub fn new() -> Self {
         Self {
             snd_seq: 0,
@@ -27,14 +38,17 @@ impl OrderingState {
         }
     }
 
+    /// Returns whether another packet can be added to the send window.
     pub fn can_send(&self) -> bool {
         self.snd_buf.len() < SEND_WINDOW
     }
 
+    /// Returns whether any sent packets are awaiting acknowledgement.
     pub fn has_unacknowledged(&self) -> bool {
         !self.snd_buf.is_empty()
     }
 
+    /// Applies a packet received from the network and returns resulting actions.
     pub fn on_network_packet(&mut self, packet: Packet) -> Vec<Action> {
         let mut actions = Vec::new();
 
@@ -77,6 +91,10 @@ impl OrderingState {
         actions
     }
 
+    /// Assigns a sequence number to application data and returns send actions.
+    ///
+    /// If the send window is full, the payload is not accepted and no actions
+    /// are returned.
     pub fn on_data(&mut self, payload: Vec<u8>) -> Vec<Action> {
         if !self.can_send() {
             return Vec::new();
@@ -89,6 +107,7 @@ impl OrderingState {
         vec![Action::SendToNetwork(Packet::new_data(seq, payload))]
     }
 
+    /// Returns send actions for every packet still awaiting acknowledgement.
     pub fn retransmit_unacknowledged(&self) -> Vec<Action> {
         self.snd_buf
             .iter()

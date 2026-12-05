@@ -3,7 +3,7 @@ use std::{collections::HashMap, future::Future, io, pin::Pin, sync::Arc, time::D
 use origamic_core::{
     discovery::PeerDiscovery,
     factory::{Factory, Listener},
-    ordering::factory::OrderingFactory,
+    ordering::factory::{OrderingFactory, OrderingFactoryExt},
     overlay::{builder::OverlayBuilder, context::OverlayContext},
 };
 use tokio::{
