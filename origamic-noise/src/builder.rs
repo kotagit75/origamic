@@ -1,10 +1,11 @@
 use std::io;
 
 use origamic_core::{
-    builder::NetworkBuilder, factory::Factory, ordering::r#trait::Ordering, stream::IoStream,
+    builder::NetworkBuilder, decorator::builder::DecoratedFactoryBuilderExt, factory::Factory,
+    ordering::r#trait::Ordering, stream::IoStream,
 };
 
-use crate::{NoiseConfig, NoiseFactory, NoiseFactoryExt, NoiseIdentity};
+use crate::{NoiseConfig, NoiseDecorator, NoiseFactory, NoiseIdentity};
 
 pub trait NoiseFactoryBuilderExt<O: Ordering + IoStream, A: Factory<Stream = O> + Send> {
     fn noise(
@@ -28,13 +29,13 @@ impl<
         self,
         identity: NoiseIdentity,
     ) -> NetworkBuilder<impl Future<Output = io::Result<NoiseFactory<A>>> + Send> {
-        self.layer(async |inner| Ok(NoiseFactory::new(inner, identity)))
+        self.decorate(NoiseDecorator::new(NoiseConfig::new(identity)))
     }
 
     fn noise_with_config(
         self,
         config: NoiseConfig,
     ) -> NetworkBuilder<impl Future<Output = io::Result<NoiseFactory<A>>> + Send> {
-        self.layer(async |inner| Ok(NoiseFactory::with_config(inner, config)))
+        self.decorate(NoiseDecorator::new(config))
     }
 }
