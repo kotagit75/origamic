@@ -24,7 +24,7 @@ By utilizing **32-byte Ed25519 public keys as node addresses**, it ensures that 
 
 ## 💡 Use Cases
 
-Origamic is designed to be simpler and more focused than monolithic frameworks like `rust-libp2p`. It is ideal for developers looking to build:
+Origamic is ideal for developers looking to build:
 - 🥞 **Custom Multi-layered Virtual Networks**: Easily nesting routing and encryption layers on top of existing streams.
 - 📡 **IP-Agnostic P2P Communication**: Establishing continuous communication between devices (like IoT) that sit behind NATs, by routing messages through the gossip network relying solely on public keys.
 - 🌍 **Serverless P2P Systems**: Building purely decentralized networks that operate autonomously without relying on any central authority, making them resilient to single points of failure.
