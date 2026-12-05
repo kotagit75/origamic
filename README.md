@@ -33,7 +33,7 @@ Origamic is designed to be simpler and more focused than monolithic frameworks l
 
 Origamic abstracts complex routing and provides your application with a familiar bidirectional stream. You can flexibly stack layers (like Noise encryption) via the `Factory` trait.
 
-For detailed design philosophy and security boundaries, see [ARCHITECTURE.md](docs/concepts/architecture.md).
+For detailed design philosophy and security boundaries, see [architecture.md](docs/concepts/architecture.md).
 
 ## 🚀 Get Started
 Please enable the origamic crate:
@@ -132,6 +132,12 @@ By placing an encryption layer between the overlay network and the upper applica
 
 > [!CAUTION]
 > This feature is extremely powerful, for both better and worse. Please give thorough consideration to your purpose of use and local laws/regulations, and operate with caution at your own risk. Furthermore, at present, **it is unverified (with no guarantees) whether this obfuscation and encryption layer implementation actually functions as expected under adversarial conditions**.
+
+## 🤝 Contribution
+
+Contributions are very welcome! Please feel free to open an issue or submit a pull request. First, please take a look at [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Also, simply giving this repository a star ⭐️ is a huge encouragement for our development.
 
 ## License
 This project is licensed under the [MIT License](LICENSE).
