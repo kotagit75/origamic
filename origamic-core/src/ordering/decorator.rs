@@ -1,12 +1,18 @@
+//! Decorator that adapts lower-layer streams to [`OrderingStream`].
+
 use std::future::ready;
 
 use crate::{decorator::stream::Decorator, ordering::stream::OrderingStream, stream::IoStream};
 
-pub struct OrderingDecorator {}
+/// Adds sequencing, acknowledgements, and retransmission to each stream.
+///
+/// The same stream adapter is used for outgoing and accepted connections.
+pub struct OrderingDecorator;
 
 impl OrderingDecorator {
+    /// Creates an ordering decorator.
     pub fn new() -> Self {
-        OrderingDecorator {}
+        OrderingDecorator
     }
 }
 

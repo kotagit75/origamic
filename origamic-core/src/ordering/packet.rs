@@ -1,3 +1,5 @@
+//! Sequenced data and control packets used by [`OrderingStream`](super::stream::OrderingStream).
+
 use std::io;
 
 use bytes::{Buf, BufMut, BytesMut};
@@ -6,35 +8,59 @@ use tokio_util::codec::{Decoder, Encoder};
 
 use crate::ProtocolError;
 
+/// Packet exchanged by two ordering-stream sessions.
+///
+/// Data packets carry a sequence number and payload. Acknowledgements confirm
+/// receipt, while negative acknowledgements request retransmission starting at
+/// the expected sequence.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Packet {
+    /// Data payload tagged with its monotonically increasing sequence number.
     Data(u64, Vec<u8>),
+    /// Requests retransmission of the packet at the expected sequence number.
     Nack(u64),
+    /// Confirms receipt of the packet with this sequence number.
     Ack(u64),
 }
 
 impl Packet {
+    /// Creates a data packet.
     pub fn new_data(seq: u64, payload: Vec<u8>) -> Self {
         Self::Data(seq, payload)
     }
 
+    /// Creates a negative acknowledgement for `expected_seq`.
     pub fn new_nack(expected_seq: u64) -> Self {
         Self::Nack(expected_seq)
     }
 
+    /// Creates an acknowledgement for `confirmed_seq`.
     pub fn new_ack(confirmed_seq: u64) -> Self {
         Self::Ack(confirmed_seq)
     }
 
+    /// Serializes this packet using Postcard.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProtocolError::Serialization`] if encoding fails.
     pub fn encode(&self) -> Result<Vec<u8>, ProtocolError> {
         postcard::to_allocvec(self).map_err(|e| ProtocolError::Serialization(e.to_string()))
     }
 
+    /// Deserializes a packet from Postcard-encoded bytes.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProtocolError::Deserialization`] if decoding fails.
     pub fn decode(bytes: &[u8]) -> Result<Self, ProtocolError> {
         postcard::from_bytes(bytes).map_err(|e| ProtocolError::Deserialization(e.to_string()))
     }
 }
 
+/// Length-delimited codec for ordering packets.
+///
+/// Encoded packet payloads larger than 2048 bytes are rejected.
 pub struct PacketCodec;
 
 const MAX_ENCODED_PACKET_SIZE: usize = 2048;
