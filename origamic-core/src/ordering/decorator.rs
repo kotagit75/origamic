@@ -16,6 +16,12 @@ impl OrderingDecorator {
     }
 }
 
+impl Default for OrderingDecorator {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl Decorator for OrderingDecorator {
     type OutputStream<S>
         = OrderingStream
