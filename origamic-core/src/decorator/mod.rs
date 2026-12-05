@@ -6,6 +6,7 @@
 //! accepted connections. [`factory::DecoratedFactory`] applies it to both
 //! directions while preserving the lower factory's address type.
 
+pub mod builder;
 pub mod factory;
 pub mod listener;
 pub mod stream;
