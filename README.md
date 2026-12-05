@@ -116,11 +116,11 @@ There are other examples as well.
 - [x] Run Noise handshake decoration concurrently so a pending handshake does not block other connections
 - [x] Expand `Decorator`
 - [x] Speed up communication in `OverlayContext`
-- [ ] Encode `GossipMessage` more compactly (e.g., encoding UUIDs as raw bytes)
 - [ ] Implement a `Factory` for communication logging
 
 ### Future
 
+- [ ] Encode `GossipMessage` more compactly (e.g., encoding UUIDs as raw bytes)
 - [ ] Check if stream IDs are randomly generated without duplication
 
 ## ⚠️ Disclaimer & Experimental Features
