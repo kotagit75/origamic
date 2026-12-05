@@ -33,28 +33,6 @@ Origamic is designed to be simpler and more focused than monolithic frameworks l
 
 Origamic abstracts complex routing and provides your application with a familiar bidirectional stream. You can flexibly stack layers (like Noise encryption) via the `Factory` trait.
 
-```text
-┌──────────────────┐
-│   Application    │
-└────────┬─────────┘
-         │ Bidirectional streams
-┌────────▼─────────┐
-│  Overlay Layer   │ ── Virtual stream multiplexing and routing
-└────────┬─────────┘
-         │
-┌────────▼─────────┐
-│   Gossip Layer   │ ── Signature verification, deduplication, relay, and peer discovery
-└────────┬─────────┘
-         │
-┌────────┬─────────┐
-│ Transport Layer  │ ── Communication infrastructure such as TCP and Noise (Factory)
-└────────┬─────────┘
-         │
-┌────────▼─────────┐
-│ Physical Network │
-└──────────────────┘
-```
-
 For detailed design philosophy and security boundaries, see [ARCHITECTURE.md](docs/concepts/architecture.md).
 
 ## 🚀 Get Started
