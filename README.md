@@ -103,6 +103,8 @@ There are other examples as well.
 
 ## 🧭 Roadmap
 
+If you have any feature requests, please create an issue and let us know!
+
 ### ~v0.2.0 (Current)
 
 - [x] Implement `OrderingFactory` to guarantee order
@@ -110,7 +112,7 @@ There are other examples as well.
 - [x] Fix bugs in the encryption layer `NoiseFactory`
 - [x] Improve documentation comments
 
-### ~v0.3.0
+### ~v0.3.0 - Establish a highly extensible foundation (Developing)
 
 - [x] Enable a more concise representation of `NetworkBuilder`
 - [x] Run Noise handshake decoration concurrently so a pending handshake does not block other connections
@@ -118,10 +120,15 @@ There are other examples as well.
 - [x] Speed up communication in `OverlayContext`
 - [ ] Implement a `Factory` for communication logging
 
+### ~v0.4.0 - Protocol and Feature Expansion
+
+- [ ] Implement a `Factory` using the UDP protocol
+
 ### Future
 
 - [ ] Encode `GossipMessage` more compactly (e.g., encoding UUIDs as raw bytes)
 - [ ] Check if stream IDs are randomly generated without duplication
+- [ ] Implement typed streams
 
 ## ⚠️ Disclaimer & Experimental Features
 
