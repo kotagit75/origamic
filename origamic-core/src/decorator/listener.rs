@@ -56,13 +56,13 @@ impl<F: Factory, S: Decorator> Listener for DecoratedListener<F, S> {
     > {
         Box::pin(async move {
             loop {
-                if self.decorating.len() >= Self::MAX_CONCURRENT_DECORATIONS {
-                    if let Some(result) = self.decorating.join_next().await {
-                        match result {
-                            Ok(Ok(stream)) => return Ok(stream),
-                            Ok(Err(_)) => continue,
-                            Err(error) => return Err(std::io::Error::other(error)),
-                        }
+                if self.decorating.len() >= Self::MAX_CONCURRENT_DECORATIONS
+                    && let Some(result) = self.decorating.join_next().await
+                {
+                    match result {
+                        Ok(Ok(stream)) => return Ok(stream),
+                        Ok(Err(_)) => continue,
+                        Err(error) => return Err(std::io::Error::other(error)),
                     }
                 }
 
