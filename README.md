@@ -11,8 +11,7 @@
 
 A lightweight Rust library for building P2P networks like building blocks.
 
-- **Recursion.** Recursively wrap and stack protocols.
-- **Concise.** No strict pipelines or mandatory stream multiplexers.
+- **Concise.** Recursively wrap and stack protocols.
 - **Lightweight.** A basic Echo server compiles into a tiny release binary of just **about 1.9MB**.
 - **Virtual Stream Multiplexing.** Multiplexes multiple reliable bidirectional streams over a simple epidemic gossip broadcast network.
 
