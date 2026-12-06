@@ -9,7 +9,7 @@
     </p>
 </div>
 
-Origamic is a lightweight, recursive P2P overlay network library in Rust. It allows you to concisely compose recursive network layers—from raw TCP to encrypted virtual streams—using a single, unified `Factory` trait.
+Origamic is a lightweight Rust library for building P2P networks. Using a single `Factory` trait, it allows you to layer network layers together like building blocks. From raw TCP connections to encrypted virtual streams, you can easily nest anything to build the exact P2P stack you need.
 
 ## 🧠 Design Philosophy
 
