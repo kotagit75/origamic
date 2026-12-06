@@ -22,7 +22,7 @@ async fn handler(req: Request<Incoming>) -> Result<Response<Full<Bytes>>, hyper:
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let peers = vec!["127.0.0.1:8081".parse()?];
-    let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8080".parse()?))
+    let context = NetworkBuilder::tcp("127.0.0.1:8080".parse()?)
         .overlay(|b| b.omni().lower_peers(peers))
         .build()
         .await?;

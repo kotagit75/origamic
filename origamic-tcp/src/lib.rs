@@ -17,6 +17,7 @@
 //! # }
 //! ```
 
+pub mod builder;
 pub mod factory;
 pub mod listener;
 pub mod prelude;

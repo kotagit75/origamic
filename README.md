@@ -21,7 +21,7 @@ A lightweight Rust library for building P2P networks like building blocks.
     alt="Build networks cleanly" width="250" >
 
 ```rust
-let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8080".parse()?))
+let context = NetworkBuilder::tcp("127.0.0.1:8080".parse()?)
         .overlay(|b| b.omni())             // Base overlay network
         .ordering()                        // Packet ordering & retransmission
         .noise(NoiseIdentity::generate()?) // Noise protocol encryption
@@ -62,7 +62,7 @@ cargo add tokio --features full
 You can cleanly stack ordering, Noise encryption, and discovery layers on top of a TCP transport:
 
 ```rust
-let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8080".parse()?))
+let context = NetworkBuilder::tcp("127.0.0.1:8080".parse()?)
         .overlay(|b| b.omni())             // Base overlay network
         .ordering()                        // Packet ordering & retransmission
         .noise(NoiseIdentity::generate()?) // Noise protocol encryption
@@ -90,7 +90,7 @@ use tokio::io;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8080".parse()?))
+    let context = NetworkBuilder::tcp("127.0.0.1:8080".parse()?)
         .overlay(|b| b.omni())
         .build()
         .await?;
