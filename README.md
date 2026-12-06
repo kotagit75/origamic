@@ -133,6 +133,7 @@ If you have any feature requests, please create an issue and let us know!
 ### ~v0.4.0 - Protocol and Feature Expansion
 
 - [ ] Implement a `Factory` using the UDP protocol
+- [ ] Implement a `Factory` for NAT traversal
 
 ### Future
 
