@@ -56,9 +56,18 @@ let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8080".parse()
         .await?;
 ```
 
+Also, you can layer your own custom `Factory` on top of each other:
+
+```rust
+let context = NetworkBuilder::new(...)
+        ...
+        .layer(async |inner| YourOwnFactory::new(inner))
+        ...
+```
+
 ### Echo server
 
-A basic echo server with Origamic:
+A basic echo server with Origamic.
 
 ```rust
 use origamic::prelude::*;
