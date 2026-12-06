@@ -6,7 +6,7 @@ members = [
 
 [workspace.package]
 edition = "2024"
-version = "0.2.0"
+version = "0.3.0"
 description = "A self-organizing, decentralized P2P library in Rust for building recursive virtual networks."
 authors = ["yuzu_mikan <unity75lets5@gmail.com>"]
 repository = "https://github.com/kotagit75/origamic"
@@ -28,7 +28,7 @@ bytes = "1"
 snow = "0.10.0"
 x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
 tracing = "0.1"
-origamic-core = { path = "origamic-core", version = "0.2.0" }
-origamic-tcp = { path = "origamic-tcp", version = "0.2.0" }
-origamic-noise = { path = "origamic-noise", version = "0.2.0" }
-origamic = { path = "origamic", version = "0.2.0" }
+origamic-core = { path = "origamic-core", version = "0.3.0" }
+origamic-tcp = { path = "origamic-tcp", version = "0.3.0" }
+origamic-noise = { path = "origamic-noise", version = "0.3.0" }
+origamic = { path = "origamic", version = "0.3.0" }
