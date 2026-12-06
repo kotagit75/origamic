@@ -7,7 +7,7 @@ members = [
 [workspace.package]
 edition = "2024"
 version = "0.3.0"
-description = "A self-organizing, decentralized P2P library in Rust for building recursive virtual networks."
+description = "A lightweight, recursive P2P overlay network library in Rust."
 authors = ["yuzu_mikan <unity75lets5@gmail.com>"]
 repository = "https://github.com/kotagit75/origamic"
 readme = "README.md"
