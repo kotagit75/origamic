@@ -115,14 +115,14 @@ There are other examples as well.
 
 If you have any feature requests, please create an issue and let us know!
 
-### ~v0.2.0 (Current)
+### ~v0.2.0
 
 - [x] Implement `OrderingFactory` to guarantee order
 - [x] Implement layer construction functions in `NetworkBuilder` for each `Factory` using the Extension Trait pattern
 - [x] Fix bugs in the encryption layer `NoiseFactory`
 - [x] Improve documentation comments
 
-### ~v0.3.0 - Establish a highly extensible foundation (Developing)
+### ~v0.3.0 - Establish a highly extensible foundation (Current)
 
 - [x] Enable a more concise representation of `NetworkBuilder`
 - [x] Run Noise handshake decoration concurrently so a pending handshake does not block other connections
@@ -130,7 +130,7 @@ If you have any feature requests, please create an issue and let us know!
 - [x] Speed up communication in `OverlayContext`
 - [x] Implement a `Factory` for communication logging
 
-### ~v0.4.0 - Protocol and Feature Expansion
+### ~v0.4.0 - Protocol and Feature Expansion (Developing)
 
 - [ ] Implement a `Factory` using the UDP protocol
 - [ ] Implement a `Factory` for NAT traversal
