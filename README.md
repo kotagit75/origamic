@@ -29,14 +29,11 @@ let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8080".parse()
         .build()
         .await?;
 
-println!("Server is running on {}", context.address());
-
 let mut listener = context.listen();
+
 while let Ok((stream, addr)) = listener.accept().await {
-    println!("Accepted connection from {}", addr);
     tokio::spawn(async move {
-        let (mut reader, mut writer) = io::split(stream);
-        let _ = io::copy(&mut reader, &mut writer).await;
+        handle_connection(async_stream).await;
     });
 }
 ```
