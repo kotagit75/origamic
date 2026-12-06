@@ -9,7 +9,7 @@ description = "The core routing, gossip engine, and overlay network abstractions
 readme = "README.md"
 
 [dependencies]
-tokio = { workspace = true, features = ["full"] }
+tokio.workspace = true
 uuid = { workspace = true, features = ["v4", "serde"] }
 ed25519-dalek = { workspace = true, features = ["rand_core"] }
 rand = { workspace = true }

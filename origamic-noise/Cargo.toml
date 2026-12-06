@@ -11,6 +11,6 @@ readme = "README.md"
 [dependencies]
 origamic-core.workspace = true
 tokio.workspace = true
-tokio-util = { workspace = true, features = ["codec"] }
+tokio-util.workspace = true
 snow.workspace = true
 x25519-dalek.workspace = true
