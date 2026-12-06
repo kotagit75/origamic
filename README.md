@@ -10,7 +10,7 @@
 </div>
 
 <img src="assets/build_networks_cleanly.png" align="right"
-    alt="Build networks cleanly" width="540" >
+    alt="Build networks cleanly" width="500" >
 
 Origamic is a lightweight Rust library for building P2P networks. Using a single `Factory` trait, it allows you to layer network layers together like building blocks.
 
