@@ -14,8 +14,7 @@
 
 Origamic is a lightweight Rust library for building P2P networks. Using a single `Factory` trait, it allows you to layer network layers together like building blocks.
 
-- **Deep Recursion**: Use `NetworkBuilder` to recursively wrap and stack protocols.  
-  e.g., `TCP` -> `Overlay` -> `Ordering` -> `Noise` -> `Overlay`
+- **Deep Recursion**: Use `NetworkBuilder` to recursively wrap and stack protocols.
 - **Concise & Lightweight**: No strict pipelines or mandatory stream multiplexers. A basic Echo server compiles into a tiny release binary of just **about 1.9MB**.
 - **Virtual Stream Multiplexing**: Multiplexes multiple reliable bidirectional streams over a simple epidemic gossip broadcast network.
 
