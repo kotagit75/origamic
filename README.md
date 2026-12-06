@@ -11,6 +11,8 @@
 
 Origamic is a lightweight Rust library for building P2P networks. Using a single `Factory` trait, it allows you to layer network layers together like building blocks. From raw TCP connections to encrypted virtual streams, you can easily nest anything to build the exact P2P stack you need.
 
+![Build networks cleanly](assets/build_networks_cleanly.png)
+
 ## 🧠 Design Philosophy
 
 Origamic is built entirely around a single core idea: Recursive Composition. From TCP, ordered delivery, and encryption, to the overlay network itself, every layer implements the same Factory trait, which produces standard AsyncRead + AsyncWrite streams. This allows virtual networks to be easily nested inside one another.
