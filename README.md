@@ -19,7 +19,7 @@ Origamic is built entirely around a single core idea: Recursive Composition. Fro
 
 ## 🌱 Features
 - 🥞 **Deep Recursion**: Use `NetworkBuilder` to recursively wrap and stack protocols (e.g., `TCP` -> `Overlay` -> `Ordering` -> `Noise` -> `Overlay`).
-- 🧩 **Concise & Lightweight**: No strict pipelines or mandatory stream multiplexers. Everything resolves to standard Rust async streams.
+- 🧩 **Concise & Lightweight**: No strict pipelines or mandatory stream multiplexers. A basic Echo server compiles into a tiny release binary of just **about 1.9MB**.
 - 🌐 **Virtual Stream Multiplexing**: Multiplexes multiple reliable bidirectional streams over a simple epidemic gossip broadcast network.
 
 ## 💡 Use Cases
