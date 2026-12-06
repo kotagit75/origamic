@@ -22,13 +22,6 @@ Origamic is built entirely around a single core idea: Recursive Composition. Fro
 - 🧩 **Concise & Lightweight**: No strict pipelines or mandatory stream multiplexers. A basic Echo server compiles into a tiny release binary of just **about 1.9MB**.
 - 🌐 **Virtual Stream Multiplexing**: Multiplexes multiple reliable bidirectional streams over a simple epidemic gossip broadcast network.
 
-## 💡 Use Cases
-
-Origamic is ideal for developers looking to build:
-- 🥞 **Custom Multi-layered Virtual Networks**: Easily nesting routing and encryption layers on top of existing streams.
-- 📡 **IP-Agnostic P2P Communication**: Establishing continuous communication between devices (like IoT) that sit behind NATs, by routing messages through the gossip network relying solely on public keys.
-- 🌍 **Serverless P2P Systems**: Building purely decentralized networks that operate autonomously without relying on any central authority, making them resilient to single points of failure.
-
 ## 🏗️ Architecture
 
 Origamic abstracts complex routing and provides your application with a familiar bidirectional stream. You can flexibly stack layers (like Noise encryption) via the `Factory` trait.
