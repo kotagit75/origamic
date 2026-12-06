@@ -9,14 +9,36 @@
     </p>
 </div>
 
-<img src="assets/build_networks_cleanly.png" align="right"
-    alt="Build networks cleanly" width="500" >
-
 Origamic is a lightweight Rust library for building P2P networks. Using a single `Factory` trait, it allows you to layer network layers together like building blocks.
 
 - **Deep Recursion**: Use `NetworkBuilder` to recursively wrap and stack protocols.
 - **Concise & Lightweight**: No strict pipelines or mandatory stream multiplexers. A basic Echo server compiles into a tiny release binary of just **about 1.9MB**.
 - **Virtual Stream Multiplexing**: Multiplexes multiple reliable bidirectional streams over a simple epidemic gossip broadcast network.
+
+
+<img src="assets/build_networks.png" align="right"
+    alt="Build networks cleanly" width="250" >
+
+```rust
+let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8080".parse()?))
+        .overlay(|b| b.omni())             // Base overlay network
+        .ordering()                        // Packet ordering & retransmission
+        .noise(NoiseIdentity::generate()?) // Noise protocol encryption
+        .overlay_discovery(|b| b.omni())   // Another nested overlay!
+        .build()
+        .await?;
+
+println!("Server is running on {}", context.address());
+
+let mut listener = context.listen();
+while let Ok((stream, addr)) = listener.accept().await {
+    println!("Accepted connection from {}", addr);
+    tokio::spawn(async move {
+        let (mut reader, mut writer) = io::split(stream);
+        let _ = io::copy(&mut reader, &mut writer).await;
+    });
+}
+```
 
 ## 🧠 Design Philosophy
 
