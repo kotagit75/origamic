@@ -9,18 +9,19 @@
     </p>
 </div>
 
-Origamic is a lightweight Rust library for building P2P networks. Using a single `Factory` trait, it allows you to layer network layers together like building blocks. From raw TCP connections to encrypted virtual streams, you can easily nest anything to build the exact P2P stack you need.
+<img src="assets/build_networks_cleanly.png" align="right"
+    alt="Build networks cleanly" width="540" >
 
-![Build networks cleanly](assets/build_networks_cleanly.png)
+Origamic is a lightweight Rust library for building P2P networks. Using a single `Factory` trait, it allows you to layer network layers together like building blocks.
+
+- **Deep Recursion**: Use `NetworkBuilder` to recursively wrap and stack protocols.  
+  e.g., `TCP` -> `Overlay` -> `Ordering` -> `Noise` -> `Overlay`
+- **Concise & Lightweight**: No strict pipelines or mandatory stream multiplexers. A basic Echo server compiles into a tiny release binary of just **about 1.9MB**.
+- **Virtual Stream Multiplexing**: Multiplexes multiple reliable bidirectional streams over a simple epidemic gossip broadcast network.
 
 ## 🧠 Design Philosophy
 
 Origamic is built entirely around a single core idea: Recursive Composition. From TCP, ordered delivery, and encryption, to the overlay network itself, every layer implements the same Factory trait, which produces standard AsyncRead + AsyncWrite streams. This allows virtual networks to be easily nested inside one another.
-
-## 🌱 Features
-- 🥞 **Deep Recursion**: Use `NetworkBuilder` to recursively wrap and stack protocols (e.g., `TCP` -> `Overlay` -> `Ordering` -> `Noise` -> `Overlay`).
-- 🧩 **Concise & Lightweight**: No strict pipelines or mandatory stream multiplexers. A basic Echo server compiles into a tiny release binary of just **about 1.9MB**.
-- 🌐 **Virtual Stream Multiplexing**: Multiplexes multiple reliable bidirectional streams over a simple epidemic gossip broadcast network.
 
 ## 🏗️ Architecture
 
