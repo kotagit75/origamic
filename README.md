@@ -9,18 +9,16 @@
     </p>
 </div>
 
-Origamic is a P2P overlay network library built in Rust.
-By combining Ed25519 public key-based routing with a gossip engine using epidemic broadcast, it helps build flexible and robust networks.
+Origamic is a lightweight, recursive P2P overlay network library in Rust. It allows you to concisely compose recursive network layers—from raw TCP to encrypted virtual streams—using a single, unified `Factory` trait.
 
-## ✨ Why Origamic?
+## 🧠 Design Philosophy
 
-Origamic was built to decouple application logic from physical network constraints. 
-By utilizing **32-byte Ed25519 public keys as node addresses**, it ensures that as long as you know a peer's public key, continuous communication is possible—even if their physical IP address changes or they move across different networks.
+Origamic is built entirely around a single core idea: Recursive Composition. From TCP, ordered delivery, and encryption, to the overlay network itself, every layer implements the same Factory trait, which produces standard AsyncRead + AsyncWrite streams. This allows virtual networks to be easily nested inside one another.
 
 ## 🌱 Features
-- 🔁 **Stackable Overlay Network**: Deploy virtual networks using any communication stream (TCP, WebSocket, or **Origamic itself**) as a foundation.
-- 🌐 **Virtual Stream Multiplexing**: Build and multiplex multiple TCP-like bidirectional virtual stream communications simultaneously on top of a single-shot gossip message network.
-- 🔐 **Secure Design**: Verify the authenticity of all messages using addresses and digital signatures based on Ed25519 key pairs. The network is securely isolated by UUIDs.
+- 🥞 **Deep Recursion**: Use `NetworkBuilder` to recursively wrap and stack protocols (e.g., `TCP` -> `Overlay` -> `Ordering` -> `Noise` -> `Overlay`).
+- 🧩 **Concise & Lightweight**: No strict pipelines or mandatory stream multiplexers. Everything resolves to standard Rust async streams.
+- 🌐 **Virtual Stream Multiplexing**: Multiplexes multiple reliable bidirectional streams over a simple epidemic gossip broadcast network.
 
 ## 💡 Use Cases
 
@@ -44,7 +42,23 @@ cargo add tokio --features full
 
 ## 🧩 Example
 
-A basic echo server with Origamic.
+### Building a Recursive P2P Stack
+
+You can cleanly stack ordering, Noise encryption, and discovery layers on top of a TCP transport:
+
+```rust
+let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8080".parse()?))
+        .overlay(|b| b.omni())             // Base overlay network
+        .ordering()                        // Packet ordering & retransmission
+        .noise(NoiseIdentity::generate()?) // Noise protocol encryption
+        .overlay_discovery(|b| b.omni())   // Another nested overlay!
+        .build()
+        .await?;
+```
+
+### Echo server
+
+A basic echo server with Origamic:
 
 ```rust
 use origamic::prelude::*;
@@ -76,21 +90,6 @@ And connecting to it is just as simple, using the server's public key (`OverlayA
 
 ```rust
 let stream = context.connect(server_overlay_address).await?;
-```
-
-### Stacking Layers
-
-Since all layers implement the `Factory` trait, you can smoothly combine networks.
-For example, you can do: overlay network -> ordering layer -> encryption layer -> overlay network:
-
-```rust
-let context = NetworkBuilder::new(TcpFactory::listening("127.0.0.1:8080".parse()?))
-        .overlay(|b| b.omni())
-        .ordering()
-        .noise(NoiseIdentity::generate()?)
-        .overlay_discovery(|b| b.omni())
-        .build()
-        .await?;
 ```
 
 There are other examples as well.
