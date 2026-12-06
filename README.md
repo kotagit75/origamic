@@ -128,7 +128,7 @@ If you have any feature requests, please create an issue and let us know!
 - [x] Run Noise handshake decoration concurrently so a pending handshake does not block other connections
 - [x] Expand `Decorator`
 - [x] Speed up communication in `OverlayContext`
-- [ ] Implement a `Factory` for communication logging
+- [x] Implement a `Factory` for communication logging
 
 ### ~v0.4.0 - Protocol and Feature Expansion
 
