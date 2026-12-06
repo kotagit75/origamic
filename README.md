@@ -104,9 +104,15 @@ There are other examples as well.
 - [Noise Client](examples/example-noise-client)
 - [Noise Server](examples/example-noise-server)
 
+## 🤝 Contribution
+
+Contributions are very welcome! Please feel free to open an issue or submit a pull request. First, please take a look at [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Also, simply giving this repository a star ⭐️ is a huge encouragement for our development.
+
 ## 🧭 Roadmap
 
-If you have any feature requests, please create an issue and let us know!
+<details><summary>If you have any feature requests, please create an issue and let us know!</summary>
 
 ### ~v0.2.0
 
@@ -123,6 +129,8 @@ If you have any feature requests, please create an issue and let us know!
 - [x] Speed up communication in `OverlayContext`
 - [x] Implement a `Factory` for communication logging
 
+</details>
+
 ### ~v0.4.0 - Protocol and Feature Expansion (Developing)
 
 - [ ] Implement a `Factory` using the UDP protocol
@@ -134,6 +142,7 @@ If you have any feature requests, please create an issue and let us know!
 - [ ] Check if stream IDs are randomly generated without duplication
 - [ ] Implement typed streams
 
+
 ## ⚠️ Disclaimer & Experimental Features
 
 Origamic is currently in the experimental stage and under active development. While the core virtual stream multiplexing and routing are functional, many advanced use cases are still being verified.
@@ -143,12 +152,6 @@ By placing an encryption layer between the overlay network and the upper applica
 
 > [!CAUTION]
 > This feature is extremely powerful, for both better and worse. Please give thorough consideration to your purpose of use and local laws/regulations, and operate with caution at your own risk. Furthermore, at present, **it is unverified (with no guarantees) whether this obfuscation and encryption layer implementation actually functions as expected under adversarial conditions**.
-
-## 🤝 Contribution
-
-Contributions are very welcome! Please feel free to open an issue or submit a pull request. First, please take a look at [CONTRIBUTING.md](CONTRIBUTING.md).
-
-Also, simply giving this repository a star ⭐️ is a huge encouragement for our development.
 
 ## License
 This project is licensed under the [MIT License](LICENSE).
