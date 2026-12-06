@@ -13,5 +13,9 @@ origamic-core.workspace = true
 origamic-tcp.workspace = true
 origamic-noise.workspace = true
 
+[features]
+default = []
+logging = ["origamic-core/logging"]
+
 [dev-dependencies]
 tokio.workspace = true

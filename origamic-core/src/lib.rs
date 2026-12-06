@@ -35,6 +35,8 @@ pub mod error;
 pub mod factory;
 pub mod gossip;
 pub mod id;
+#[cfg(feature = "logging")]
+pub mod logging;
 pub mod ordering;
 pub mod overlay;
 pub mod prelude;
