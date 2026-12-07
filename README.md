@@ -127,6 +127,7 @@ Also, simply giving this repository a star ⭐️ is a huge encouragement for ou
 - [x] Expand `Decorator`
 - [x] Speed up communication in `OverlayContext`
 - [x] Implement a `Factory` for communication logging
+- [x] Encode `GossipMessage` more compactly (e.g., encoding UUIDs as raw bytes)
 
 </details>
 
@@ -137,7 +138,6 @@ Also, simply giving this repository a star ⭐️ is a huge encouragement for ou
 
 ### Future
 
-- [ ] Encode `GossipMessage` more compactly (e.g., encoding UUIDs as raw bytes)
 - [ ] Check if stream IDs are randomly generated without duplication
 - [ ] Implement typed streams
 
