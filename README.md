@@ -140,6 +140,7 @@ Also, simply giving this repository a star ⭐️ is a huge encouragement for ou
 
 - [ ] Check if stream IDs are randomly generated without duplication
 - [ ] Implement typed streams
+- [ ] WebAssembly Support
 
 
 ## Disclaimer & Experimental Features
