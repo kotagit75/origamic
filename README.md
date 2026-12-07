@@ -17,7 +17,7 @@ A lightweight Rust library for building P2P networks like building blocks.
 
 
 <img src="assets/build_networks.png" align="right"
-    alt="Build networks cleanly" width="250" >
+    alt="Build networks cleanly" width="230" >
 
 ```rust
 let context = NetworkBuilder::tcp("127.0.0.1:8080".parse()?)
