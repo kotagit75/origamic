@@ -12,7 +12,7 @@
 A lightweight Rust library for building P2P networks like building blocks.
 
 - **Concise.** Recursively wrap and stack protocols.
-- **Lightweight.** A basic Echo server compiles into a tiny release binary of just **about 1.9MB**.
+- **Lightweight.** A basic Echo server compiles into a tiny release binary of just **about 2.7MB**.
 - **Virtual Stream Multiplexing.** Multiplexes multiple reliable bidirectional streams over a simple epidemic gossip broadcast network.
 
 
