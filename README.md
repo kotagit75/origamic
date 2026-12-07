@@ -37,49 +37,21 @@ while let Ok((stream, addr)) = listener.accept().await {
 }
 ```
 
-## 🧠 Design Philosophy
+---
 
-Origamic is built entirely around a single core idea: Recursive Composition. From TCP, ordered delivery, and encryption, to the overlay network itself, every layer implements the same Factory trait, which produces standard AsyncRead + AsyncWrite streams. This allows virtual networks to be easily nested inside one another.
+### Recursive Composition
+From TCP, ordered delivery, and encryption, to the overlay network itself, every layer implements the same `Factory` trait, which produces standard `AsyncRead + AsyncWrite` streams.
 
-## 🏗️ Architecture
+You can easily nest virtual networks inside one another.
 
-Origamic abstracts complex routing and provides your application with a familiar bidirectional stream. You can flexibly stack layers (like Noise encryption) via the `Factory` trait.
+## Install
 
-For detailed design philosophy and security boundaries, see [architecture.md](docs/concepts/architecture.md).
-
-## 🚀 Get Started
-Please enable the origamic crate:
 ```bash
 cargo add origamic
 cargo add tokio --features full
 ```
 
-## 🧩 Example
-
-### Building a Recursive P2P Stack
-
-You can cleanly stack ordering, Noise encryption, and discovery layers on top of a TCP transport:
-
-```rust
-let context = NetworkBuilder::tcp("127.0.0.1:8080".parse()?)
-        .overlay(|b| b.omni())             // Base overlay network
-        .ordering()                        // Packet ordering & retransmission
-        .noise(NoiseIdentity::generate()?) // Noise protocol encryption
-        .overlay_discovery(|b| b.omni())   // Another nested overlay!
-        .build()
-        .await?;
-```
-
-Also, you can layer your own custom `Factory` on top of each other:
-
-```rust
-let context = NetworkBuilder::new(...)
-        ...
-        .layer(async |inner| YourOwnFactory::new(inner))
-        ...
-```
-
-### Echo server
+## Example
 
 A basic echo server with Origamic.
 
@@ -90,7 +62,10 @@ use tokio::io;
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let context = NetworkBuilder::tcp("127.0.0.1:8080".parse()?)
-        .overlay(|b| b.omni())
+        .overlay(|b| b.omni())             // Base overlay network
+        .ordering()                        // Packet ordering & retransmission
+        .noise(NoiseIdentity::generate()?) // Noise protocol encryption
+        .overlay_discovery(|b| b.omni())   // Another nested overlay!
         .build()
         .await?;
 
@@ -116,20 +91,32 @@ let stream = context.connect(server_overlay_address).await?;
 ```
 
 There are other examples as well.
-- [Client](examples/example-client)
-- [Server](examples/example-server)
-- [HTTP Client](examples/example-http-client)
-- [HTTP Server](examples/example-http-server)
-- [Noise Client](examples/example-noise-client)
-- [Noise Server](examples/example-noise-server)
+- [`example-client`](examples/example-client)
+- [`example-server`](examples/example-server)
+- [`example-http-client`](examples/example-http-client)
+- [`example-http-server`](examples/example-http-server)
+- [`example-noise-client`](examples/example-noise-client)
+- [`example-noise-server`](examples/example-noise-server)
 
-## 🤝 Contribution
+
+### Custom
+
+You can layer your own custom `Factory` on top of each other:
+
+```rust
+let context = NetworkBuilder::new(...)
+        ...
+        .layer(async |inner| YourOwnFactory::new(inner))
+        ...
+```
+
+## Contribution
 
 Contributions are very welcome! Please feel free to open an issue or submit a pull request. First, please take a look at [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Also, simply giving this repository a star ⭐️ is a huge encouragement for our development.
 
-## 🧭 Roadmap
+## Roadmap
 
 <details><summary>If you have any feature requests, please create an issue and let us know!</summary>
 
@@ -162,7 +149,7 @@ Also, simply giving this repository a star ⭐️ is a huge encouragement for ou
 - [ ] Implement typed streams
 
 
-## ⚠️ Disclaimer & Experimental Features
+## Disclaimer & Experimental Features
 
 Origamic is currently in the experimental stage and under active development. While the core virtual stream multiplexing and routing are functional, many advanced use cases are still being verified.
 
@@ -171,6 +158,10 @@ By placing an encryption layer between the overlay network and the upper applica
 
 > [!CAUTION]
 > This feature is extremely powerful, for both better and worse. Please give thorough consideration to your purpose of use and local laws/regulations, and operate with caution at your own risk. Furthermore, at present, **it is unverified (with no guarantees) whether this obfuscation and encryption layer implementation actually functions as expected under adversarial conditions**.
+
+## Documents
+- [CONTRIBUTING.md](CONTRIBUTING.md)
+- [architecture.md](docs/concepts/architecture.md)
 
 ## License
 This project is licensed under the [MIT License](LICENSE).
