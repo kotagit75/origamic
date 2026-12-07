@@ -38,7 +38,8 @@ You can easily nest virtual networks inside one another.
 
 ```bash
 cargo add origamic
-cargo add tokio --features full
+# or
+cargo add --git https://github.com/kotagit75/origamic origamic
 ```
 
 ## Example
