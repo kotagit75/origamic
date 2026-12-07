@@ -22,7 +22,7 @@ let mut listener = context.listen();
 
 while let Ok((stream, addr)) = listener.accept().await {
     tokio::spawn(async move {
-        handle_connection(async_stream).await;
+        handle_connection(stream).await;
     });
 }
 ```
