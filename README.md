@@ -1,5 +1,6 @@
 <div align="left">
     <h1>Origamic</h1>
+    <img src="assets/logo.svg" align="right" alt="logo" width="100" >
     <p>
         <a href="https://github.com/kotagit75/origamic/actions/workflows/test.yaml"><img src="https://github.com/kotagit75/origamic/actions/workflows/test.yaml/badge.svg" alt="Test"></a>
         <a href="https://github.com/kotagit75/origamic/actions/workflows/lint.yaml"><img src="https://github.com/kotagit75/origamic/actions/workflows/lint.yaml/badge.svg" alt="Lint"></a>
