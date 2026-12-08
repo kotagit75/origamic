@@ -128,6 +128,7 @@ Also, simply giving this repository a star ⭐️ is a huge encouragement for ou
 - [x] Speed up communication in `OverlayContext`
 - [x] Implement a `Factory` for communication logging (https://github.com/kotagit75/origamic/issues/1)
 - [x] Encode `GossipMessage` more compactly (e.g., encoding UUIDs as raw bytes)
+- [x] Add documentation for contributions (https://github.com/kotagit75/origamic/issues/5)
 
 </details>
 
