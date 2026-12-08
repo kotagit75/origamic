@@ -124,16 +124,16 @@ Also, simply giving this repository a star ⭐️ is a huge encouragement for ou
 
 - [x] Enable a more concise representation of `NetworkBuilder`
 - [x] Run Noise handshake decoration concurrently so a pending handshake does not block other connections
-- [x] Expand `Decorator`
+- [x] Expand `Decorator`　(https://github.com/kotagit75/origamic/issues/2)
 - [x] Speed up communication in `OverlayContext`
-- [x] Implement a `Factory` for communication logging
+- [x] Implement a `Factory` for communication logging (https://github.com/kotagit75/origamic/issues/1)
 - [x] Encode `GossipMessage` more compactly (e.g., encoding UUIDs as raw bytes)
 
 </details>
 
 ### ~v0.4.0 - Protocol and Feature Expansion (Developing)
 
-- [ ] Implement a `Factory` using the UDP protocol
+- [ ] Implement a `Factory` using the UDP protocol (https://github.com/kotagit75/origamic/issues/12)
 - [ ] Implement a `Factory` for NAT traversal
 
 ### Future
