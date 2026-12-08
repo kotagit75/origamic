@@ -10,7 +10,7 @@ use std::net::SocketAddr;
 use std::pin::Pin;
 use tokio::net::{TcpListener, TcpStream};
 
-use crate::listener::TcpListenerAdapter;
+use crate::{listener::TcpListenerAdapter, stream::TcpStreamAdapter};
 
 /// A [`Factory`] implementation that uses TCP as the transport layer.
 ///
@@ -61,20 +61,24 @@ impl TcpFactory {
 }
 
 impl Factory for TcpFactory {
-    type Stream = TcpStream;
+    type Stream = TcpStreamAdapter;
     type Listener = TcpListenerAdapter;
     type Address = SocketAddr;
 
     /// Opens a TCP connection to `addr`.
     ///
-    /// The returned future resolves to a [`TcpStream`] on success, or an
-    /// [`std::io::Error`] if the connection cannot be established.
+    /// The returned future resolves to a [`TcpStreamAdapter`] wrapping the
+    /// connection on success, or an [`std::io::Error`] if the connection
+    /// cannot be established.
     fn connect(
         &self,
         addr: Self::Address,
     ) -> std::pin::Pin<Box<dyn std::future::Future<Output = std::io::Result<Self::Stream>> + Send>>
     {
-        Box::pin(async move { Self::Stream::connect(addr).await })
+        Box::pin(async move {
+            let raw_stream = TcpStream::connect(addr).await?;
+            Ok(TcpStreamAdapter::new(raw_stream))
+        })
     }
 
     /// Binds a TCP listener for accepting inbound transport streams.
