@@ -1,7 +1,9 @@
 use std::{net::SocketAddr, pin::Pin};
 
 use origamic_core::factory::Listener;
-use tokio::net::{TcpListener, TcpStream};
+use tokio::net::TcpListener;
+
+use crate::stream::TcpStreamAdapter;
 
 /// TCP listener adapter that exposes accepted streams without protocol decoding.
 pub struct TcpListenerAdapter {
@@ -21,7 +23,7 @@ impl TcpListenerAdapter {
 }
 
 impl Listener for TcpListenerAdapter {
-    type Stream = TcpStream;
+    type Stream = TcpStreamAdapter;
     type Address = SocketAddr;
 
     fn accept(
@@ -37,7 +39,7 @@ impl Listener for TcpListenerAdapter {
             match &self.listener {
                 Some(listener) => {
                     let (stream, _remote_addr) = listener.accept().await?;
-                    Ok((stream, None))
+                    Ok((TcpStreamAdapter::new(stream), None))
                 }
                 None => std::future::pending().await,
             }
