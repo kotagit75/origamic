@@ -134,7 +134,7 @@ Also, simply giving this repository a star ⭐️ is a huge encouragement for ou
 
 ### ~v0.4.0 - Protocol and Feature Expansion (Developing)
 
-- [ ] Implement a `Factory` using the UDP protocol (https://github.com/kotagit75/origamic/issues/12)
+- [x] Implement a `Factory` using the UDP protocol (https://github.com/kotagit75/origamic/issues/12)
 - [ ] Implement a `Factory` for NAT traversal
 
 ### Future
