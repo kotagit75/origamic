@@ -11,6 +11,7 @@ readme.workspace = true
 [dependencies]
 origamic-core.workspace = true
 origamic-tcp.workspace = true
+origamic-udp.workspace = true
 origamic-noise.workspace = true
 
 [features]
