@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
-    "examples/*", "origamic", "origamic-core", "origamic-noise", "origamic-tcp",
+    "examples/*", "origamic", "origamic-core", "origamic-noise", "origamic-tcp", "origamic-udp",
 ]
 
 [workspace.package]
@@ -30,5 +30,6 @@ x25519-dalek = { version = "3.0.0", features = ["static_secrets"] }
 tracing = "0.1"
 origamic-core = { path = "origamic-core", version = "0.3.0" }
 origamic-tcp = { path = "origamic-tcp", version = "0.3.0" }
+origamic-udp = { path = "origamic-udp", version = "0.3.0" }
 origamic-noise = { path = "origamic-noise", version = "0.3.0" }
 origamic = { path = "origamic", version = "0.3.0" }

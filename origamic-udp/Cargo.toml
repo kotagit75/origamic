@@ -1,0 +1,16 @@
+[package]
+name = "origamic-udp"
+edition.workspace = true
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "UDP transport implementation for the Origamic P2P library."
+readme = "README.md"
+
+[dependencies]
+origamic-core.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+uuid.workspace = true
