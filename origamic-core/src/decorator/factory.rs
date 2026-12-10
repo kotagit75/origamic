@@ -6,7 +6,6 @@ use crate::{
     decorator::{listener::DecoratedListener, stream::Decorator},
     discovery::PeerDiscovery,
     factory::Factory,
-    ordering::r#trait::Ordering,
 };
 
 /// Wraps a lower [`Factory`] and decorates its outgoing and accepted streams.
@@ -89,5 +88,3 @@ where
         self.inner.subscribe_peers()
     }
 }
-
-impl<F, S: Decorator> Ordering for DecoratedFactory<F, S> where F: Factory + Ordering {}
