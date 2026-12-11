@@ -139,6 +139,8 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a pull request.
 ### ~v0.4.0 - Refinement and Stabilization (Developing)
 
 - [x] Implement a `Factory` using the UDP protocol (https://github.com/kotagit75/origamic/issues/12)
+- [ ] Add example code for ping-pong
+- [ ] Add benchmarks
 
 ### Future
 
