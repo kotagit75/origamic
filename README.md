@@ -3,7 +3,7 @@
 Lightweight, composable P2P networking for Rust.
 
 - **Composable.** Build complex communication stacks by recursively combining simple layers.
-- **Lightweight.** A basic Echo server compiles into a tiny release binary of just **about 2.7MB**.
+- **Lightweight.** A basic Echo server compiles into a tiny release binary of just **about 2.7MB** (measured on x86_64 Linux).
 - **Virtual Stream Multiplexing.** Multiplexes multiple reliable bidirectional streams over a simple epidemic gossip broadcast network.
 
 
