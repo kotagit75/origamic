@@ -1,8 +1,8 @@
 <img src="assets/hero.svg" alt="Origamic" width="500" >
 
-A lightweight Rust library for building P2P networks like building blocks.
+Lightweight, composable P2P networking for Rust.
 
-- **Concise.** Recursively wrap and stack protocols.
+- **Composable.** Build complex communication stacks by recursively combining simple layers.
 - **Lightweight.** A basic Echo server compiles into a tiny release binary of just **about 2.7MB**.
 - **Virtual Stream Multiplexing.** Multiplexes multiple reliable bidirectional streams over a simple epidemic gossip broadcast network.
 
