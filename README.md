@@ -92,7 +92,7 @@ There are other examples as well.
 
 ### Custom
 
-You can layer your own custom `Factory` on top of each other:
+You can implement your own `Factory` and integrate it into the network stack using `.layer()`:
 
 ```rust
 let context = NetworkBuilder::new(...)
@@ -101,11 +101,17 @@ let context = NetworkBuilder::new(...)
         ...
 ```
 
-## Contribution
+## Contributing
 
-Contributions are very welcome! Please feel free to open an issue or submit a pull request. First, please take a look at [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions are welcome!
+You can help by:
+- Reporting bugs
+- Proposing new features
+- Improving documentation
+- Adding examples or tests
+- Submitting pull requests
 
-Also, simply giving this repository a star ⭐️ is a huge encouragement for our development.
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a pull request.
 
 ## Roadmap
 
@@ -133,24 +139,19 @@ Also, simply giving this repository a star ⭐️ is a huge encouragement for ou
 ### ~v0.4.0 - Protocol and Feature Expansion (Developing)
 
 - [x] Implement a `Factory` using the UDP protocol (https://github.com/kotagit75/origamic/issues/12)
-- [ ] Implement a `Factory` for NAT traversal
 
 ### Future
 
+- [ ] Implement a `Factory` for NAT traversal
 - [ ] Check if stream IDs are randomly generated without duplication
 - [ ] Implement typed streams
 - [ ] WebAssembly Support
 
+## Experimental Status
 
-## Disclaimer & Experimental Features
+Origamic is in an experimental stage and is currently under active development.
 
-Origamic is currently in the experimental stage and under active development. While the core virtual stream multiplexing and routing are functional, many advanced use cases are still being verified.
-
-**Communication Obfuscation (Encryption Layer):**
-By placing an encryption layer between the overlay network and the upper application layer, it is theoretically possible to achieve a high level of communication obfuscation.
-
-> [!CAUTION]
-> This feature is extremely powerful, for both better and worse. Please give thorough consideration to your purpose of use and local laws/regulations, and operate with caution at your own risk. Furthermore, at present, **it is unverified (with no guarantees) whether this obfuscation and encryption layer implementation actually functions as expected under adversarial conditions**.
+While core features of Origamic are functional, scalability, reliability during network failures, and security under aggressive conditions are still being verified. Do not use Origamic in production systems where security is paramount yet.
 
 ## Documents
 - [CONTRIBUTING.md](CONTRIBUTING.md)
