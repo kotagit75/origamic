@@ -136,7 +136,7 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a pull request.
 
 </details>
 
-### ~v0.4.0 - Protocol and Feature Expansion (Developing)
+### ~v0.4.0 - Refinement and Stabilization (Developing)
 
 - [x] Implement a `Factory` using the UDP protocol (https://github.com/kotagit75/origamic/issues/12)
 
