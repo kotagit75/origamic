@@ -8,10 +8,10 @@
 //! ┌───────────────────────────────────────────┐
 //! │               Application                 │
 //! └──────────────┬────────────────────────────┘
-//!                │ OverlayStream / OverlayListener
+//!                │ OverlaySession / OverlayListener
 //! ┌──────────────▼────────────────────────────┐
 //! │            OverlayContext                 │  ← virtual stream multiplexer
-//! │  (implements Factory<Stream=OverlayStream │
+//! │  (implements Factory<Stream=OverlaySession│
 //! │              Address=OverlayAddress>)     │
 //! └──────────────┬────────────────────────────┘
 //!                │ GossipMessage frames
@@ -33,13 +33,17 @@ pub mod decorator;
 pub mod discovery;
 pub mod error;
 pub mod factory;
+pub mod framing;
 pub mod gossip;
 pub mod id;
+pub mod layer;
 #[cfg(feature = "logging")]
 pub mod logging;
 pub mod ordering;
 pub mod overlay;
 pub mod prelude;
+pub mod route;
+pub mod session;
 pub mod stream;
 
 pub use error::{AddressParseError, Error, ProtocolError, SendError};

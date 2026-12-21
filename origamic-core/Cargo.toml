@@ -20,8 +20,8 @@ futures = { workspace = true }
 futures-util = { workspace = true, features = ["sink"] }
 bytes = { workspace = true }
 thiserror = { workspace = true }
-tracing = { workspace = true, optional = true }
+tracing.workspace = true
 
 [features]
 default = []
-logging = ["dep:tracing"]
+logging = []

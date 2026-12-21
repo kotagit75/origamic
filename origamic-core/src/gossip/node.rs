@@ -17,10 +17,9 @@
 //! event loop.
 
 use bytes::Bytes;
-use futures_util::{SinkExt, StreamExt, future::join_all};
 use std::{collections::HashMap, sync::Arc};
 use tokio::sync::mpsc;
-use tokio_util::codec::{Framed, LengthDelimitedCodec};
+use tokio_util::codec::LengthDelimitedCodec;
 use uuid::Uuid;
 
 use crate::{
@@ -89,6 +88,8 @@ impl OutgoingLocalMessage {
 /// A handle returned by [`GossipNode::spawn`] that gives the caller access to
 /// the channels and shared state of the running gossip event loop.
 pub struct GossipNodeHandle<F: ?Sized + Factory> {
+    /// Task running the node; dropping the handle detaches the task.
+    pub task: tokio::task::JoinHandle<()>,
     /// The Ed25519 public key address of this node.
     pub address: OverlayAddress,
     /// The UUID that identifies the overlay network this node belongs to.
@@ -142,7 +143,9 @@ impl<F: ?Sized + Factory> GossipNode<F> {
     ///
     /// The node runs as an independent task and communicates with its owner
     /// exclusively through the channels contained in the returned
-    /// [`GossipNodeHandle`].
+    /// [`GossipNodeHandle`]. Fanout and local delivery do not wait for full
+    /// queues; rejected deliveries are logged and local fanout acknowledgement
+    /// is dropped if any peer queue rejects the message.
     ///
     /// # Parameters
     ///
@@ -187,9 +190,10 @@ impl<F: ?Sized + Factory> GossipNode<F> {
             peer_senders: HashMap::new(),
         };
 
-        tokio::spawn(node.run());
+        let task = tokio::spawn(node.run());
 
         GossipNodeHandle {
+            task,
             address,
             network_id,
             local_tx,
@@ -209,6 +213,13 @@ impl<F: ?Sized + Factory> GossipNode<F> {
         discovery_interval.tick().await;
 
         loop {
+            if self.local_rx.is_closed()
+                && self.local_rx.is_empty()
+                && self.peer_rx.is_closed()
+                && self.peer_rx.is_empty()
+            {
+                break;
+            }
             tokio::select! {
                 _ = discovery_interval.tick() => {
                     self.send_peer_exchange().await;
@@ -326,7 +337,9 @@ impl<F: ?Sized + Factory> GossipNode<F> {
     /// matches the network this node is participating in.
     async fn maybe_deliver_upper(&self, msg: GossipMessage) {
         if msg.network_id == self.network_id {
-            let _ = self.upper_tx.send(msg).await;
+            if let Err(error) = self.upper_tx.try_send(msg) {
+                tracing::warn!(%error, "gossip upper delivery failed");
+            }
         }
     }
 
@@ -341,11 +354,12 @@ impl<F: ?Sized + Factory> GossipNode<F> {
         msg: &GossipMessage,
         done_tx: Option<tokio::sync::oneshot::Sender<()>>,
     ) {
-        let Ok(encoded) = msg.encode() else {
-            if let Some(tx) = done_tx {
-                let _ = tx.send(());
+        let encoded = match msg.encode() {
+            Ok(encoded) => encoded,
+            Err(error) => {
+                tracing::warn!(message_id = %msg.id, %error, "gossip message encoding failed");
+                return;
             }
-            return;
         };
         let bytes = Bytes::from(encoded);
         let peers = self.peer_store.get_peers();
@@ -357,16 +371,18 @@ impl<F: ?Sized + Factory> GossipNode<F> {
             return;
         }
 
-        let senders = peers
-            .iter()
-            .map(|peer_addr| self.peer_sender(peer_addr))
-            .collect::<Vec<_>>();
-        join_all(senders.into_iter().map(|sender| {
-            let bytes = bytes.clone();
-            async move { sender.send(bytes).await }
-        }))
-        .await;
-        if let Some(tx) = done_tx {
+        // A stalled or dead peer must not fail delivery to healthy ones: the
+        // acknowledgement requires at least one accepting peer queue.
+        let mut success = false;
+        for peer in peers {
+            match self.peer_sender(&peer).try_send(bytes.clone()) {
+                Ok(()) => success = true,
+                Err(error) => {
+                    tracing::warn!(?peer, message_id = %msg.id, %error, "gossip fanout rejected");
+                }
+            }
+        }
+        if success && let Some(tx) = done_tx {
             let _ = tx.send(());
         }
     }
@@ -396,7 +412,10 @@ fn spawn_peer_sender<F: ?Sized + Factory>(
                 let Ok(stream) = factory.connect(peer_addr.clone()).await else {
                     continue;
                 };
-                connection = Some(Framed::new(stream, LengthDelimitedCodec::new()));
+                connection = Some(crate::framing::FramedMessages::new(
+                    stream,
+                    LengthDelimitedCodec::new(),
+                ));
             }
 
             if connection
@@ -429,8 +448,8 @@ pub async fn process_inbound_stream<S>(
 where
     S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
 {
-    let mut framed = Framed::new(stream, LengthDelimitedCodec::new());
-    while let Some(result) = framed.next().await {
+    let mut framed = crate::framing::FramedMessages::new(stream, LengthDelimitedCodec::new());
+    while let Some(result) = framed.receive().await {
         match result {
             Ok(bytes) => {
                 if let Ok(msg) = GossipMessage::decode(&bytes)
@@ -448,6 +467,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use futures_util::StreamExt;
     use std::{
         future::Future,
         io,
@@ -459,8 +479,29 @@ mod tests {
         sync::mpsc,
         time::{Duration, timeout},
     };
+    use tokio_util::codec::Framed;
 
     struct MockListener;
+
+    struct EventCounter(Arc<AtomicUsize>);
+
+    impl tracing::Subscriber for EventCounter {
+        fn enabled(&self, _: &tracing::Metadata<'_>) -> bool {
+            true
+        }
+
+        fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+            tracing::span::Id::from_u64(1)
+        }
+
+        fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
+        fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+        fn event(&self, _: &tracing::Event<'_>) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+        fn enter(&self, _: &tracing::span::Id) {}
+        fn exit(&self, _: &tracing::span::Id) {}
+    }
 
     impl crate::factory::Listener for MockListener {
         type Stream = DuplexStream;
@@ -511,6 +552,101 @@ mod tests {
         fn address(&self) -> Option<Self::Address> {
             None
         }
+    }
+
+    #[tokio::test]
+    async fn rejected_full_peer_does_not_block_other_peers() {
+        let events = Arc::new(AtomicUsize::new(0));
+        let _subscriber = tracing::subscriber::set_default(EventCounter(events.clone()));
+        let (connections, _rx) = mpsc::unbounded_channel();
+        let factory = Arc::new(MockFactory {
+            connections,
+            connect_count: Arc::new(AtomicUsize::new(0)),
+        });
+        let keypair = Keypair::generate();
+        let (_local_tx, local_rx) = mpsc::channel(1);
+        let (_peer_tx, peer_rx) = mpsc::channel(1);
+        let (upper_tx, _upper_rx) = mpsc::channel(1);
+        let mut node = GossipNode {
+            network_id: Uuid::nil(),
+            overlay_peer_store: PeerStore::new(Some(keypair.address), []),
+            keypair: Arc::new(keypair),
+            lower_factory: factory,
+            peer_store: PeerStore::new(None, [1, 2]),
+            cache: SeenCache::with_default(),
+            local_rx,
+            peer_rx,
+            upper_tx,
+            default_ttl: 7,
+            peer_senders: HashMap::new(),
+        };
+        let (blocked_tx, _blocked_rx) = mpsc::channel(1);
+        blocked_tx
+            .try_send(Bytes::from_static(b"occupied"))
+            .unwrap();
+        let (healthy_tx, mut healthy_rx) = mpsc::channel(1);
+        node.peer_senders.insert(1, blocked_tx);
+        node.peer_senders.insert(2, healthy_tx);
+        let msg = node.create_signed_message(None, b"hello".to_vec());
+        let (done_tx, done_rx) = tokio::sync::oneshot::channel();
+        timeout(
+            Duration::from_secs(1),
+            node.broadcast_with_done(&msg, Some(done_tx)),
+        )
+        .await
+        .unwrap();
+        assert!(done_rx.await.is_ok());
+        assert_eq!(events.load(Ordering::SeqCst), 1);
+        let received = healthy_rx.recv().await.unwrap();
+        assert_eq!(GossipMessage::decode(&received).unwrap().payload, b"hello");
+    }
+
+    #[tokio::test]
+    async fn full_upper_queue_does_not_block_relay() {
+        let (connections, _rx) = mpsc::unbounded_channel();
+        let factory = Arc::new(MockFactory {
+            connections,
+            connect_count: Arc::new(AtomicUsize::new(0)),
+        });
+        let keypair = Keypair::generate();
+        let (_local_tx, local_rx) = mpsc::channel(1);
+        let (_peer_tx, peer_rx) = mpsc::channel(1);
+        let (upper_tx, _upper_rx) = mpsc::channel(1);
+        let mut node = GossipNode {
+            network_id: Uuid::nil(),
+            overlay_peer_store: PeerStore::new(Some(keypair.address), []),
+            keypair: Arc::new(keypair),
+            lower_factory: factory,
+            peer_store: PeerStore::new(None, [1]),
+            cache: SeenCache::with_default(),
+            local_rx,
+            peer_rx,
+            upper_tx,
+            default_ttl: 7,
+            peer_senders: HashMap::new(),
+        };
+        let (peer_tx, mut peer_rx) = mpsc::channel(2);
+        node.peer_senders.insert(1, peer_tx);
+        let first = node.create_signed_message(None, b"first".to_vec());
+        let second = node.create_signed_message(None, b"second".to_vec());
+        timeout(Duration::from_secs(1), async {
+            node.handle_peer(first).await;
+            node.handle_peer(second).await;
+        })
+        .await
+        .unwrap();
+        assert_eq!(
+            GossipMessage::decode(&peer_rx.recv().await.unwrap())
+                .unwrap()
+                .payload,
+            b"first"
+        );
+        assert_eq!(
+            GossipMessage::decode(&peer_rx.recv().await.unwrap())
+                .unwrap()
+                .payload,
+            b"second"
+        );
     }
 
     #[tokio::test]

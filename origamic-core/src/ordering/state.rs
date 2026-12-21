@@ -115,6 +115,20 @@ impl OrderingState {
             .collect()
     }
 
+    /// Retransmits the oldest unacknowledged packet, avoiding a full-window
+    /// burst when the network is slower than the retransmission interval.
+    pub fn retransmit_oldest_unacknowledged(&self) -> Vec<Action> {
+        self.snd_buf
+            .first_key_value()
+            .map(|(&seq, payload)| {
+                vec![Action::SendToNetwork(Packet::new_data(
+                    seq,
+                    payload.clone(),
+                ))]
+            })
+            .unwrap_or_default()
+    }
+
     fn advance_expected(&mut self) {
         self.expected_seq = self.expected_seq.saturating_add(1);
     }
@@ -207,6 +221,24 @@ mod tests {
             .is_empty()
         );
         assert!(matches!(packets(actions).as_slice(), [Packet::Ack(0)]));
+    }
+
+    #[test]
+    fn paced_retransmission_advances_after_oldest_ack() {
+        let mut state = OrderingState::new();
+        state.on_data(b"first".to_vec());
+        state.on_data(b"second".to_vec());
+        assert!(matches!(
+            packets(state.retransmit_oldest_unacknowledged()).as_slice(),
+            [Packet::Data(0, data)] if data == b"first"
+        ));
+        state.on_network_packet(Packet::Ack(0));
+        assert!(matches!(
+            packets(state.retransmit_oldest_unacknowledged()).as_slice(),
+            [Packet::Data(1, data)] if data == b"second"
+        ));
+        state.on_network_packet(Packet::Ack(1));
+        assert!(state.retransmit_oldest_unacknowledged().is_empty());
     }
 
     #[test]

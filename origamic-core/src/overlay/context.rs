@@ -1,271 +1,303 @@
-//! Overlay network context – the primary user-facing API.
-//!
-//! [`OverlayContext`] combines a gossip node with a stream router. Incoming
-//! gossip is forwarded by a dedicated I/O task to a router task, which owns
-//! the virtual-stream state and creates streams for accepted connections.
+//! Overlay facade composed from a gossip service and a keyed session factory.
 
-use std::{future::Future, pin::Pin, sync::Arc};
+use std::{any::Any, fmt, future::Future, io, pin::Pin, sync::Arc};
 
-use tokio::sync::{Mutex, mpsc, oneshot};
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    sync::{broadcast, mpsc, oneshot},
+};
 use uuid::Uuid;
 
 use crate::{
     discovery::PeerDiscovery,
     error::SendError,
     factory::{Factory, Listener},
-    gossip::node::{GossipNode, GossipNodeHandle, OutgoingLocalMessage, process_inbound_stream},
+    gossip::{node::OutgoingLocalMessage, peers::PeerStore, service::GossipService},
+    layer::address::AddressConverter,
     overlay::{
         address::{Keypair, OverlayAddress},
-        io::IoDriver,
-        listener::OverlayListener,
-        router::{RouterCommand, RouterTask},
-        stream::OverlayStream,
+        frame_address::{FrameAddress, PEEK},
+        gossip_factory::GossipMessageFactory,
+        session_codec::{self as codec, TaggedOverlayEncoder},
+    },
+    session::factory::{
+        ManagedSession, SessionEvent, SessionFactory, SessionLimits, SessionListener, SessionPolicy,
     },
 };
 
-/// A type-erased interface for adding peers to the lower transport peer store.
-pub trait AnyPeerAdder: Send + Sync {
-    /// Attempts to add a peer address to the store.
-    fn add_any(&self, peer: Box<dyn std::any::Any + Send>) -> bool;
-}
+/// Overlay policy for mapping peer identities and stream IDs to session keys.
+pub struct OverlaySessionPolicy;
 
-struct TypedPeerAdder<A: Clone + Eq + std::hash::Hash + Send + Sync + 'static> {
-    store: crate::gossip::peers::PeerStore<A>,
-}
+impl SessionPolicy for OverlaySessionPolicy {
+    type Address = OverlayAddress;
+    type Key = (OverlayAddress, u64);
+    type Encoder = TaggedOverlayEncoder;
 
-impl<A: Clone + Eq + std::hash::Hash + Send + Sync + 'static> AnyPeerAdder for TypedPeerAdder<A> {
-    fn add_any(&self, peer: Box<dyn std::any::Any + Send>) -> bool {
-        peer.downcast::<A>()
-            .is_ok_and(|address| self.store.add_peer(*address))
+    fn new_key(&mut self, peer: &OverlayAddress) -> io::Result<Self::Key> {
+        Ok((*peer, rand::random()))
+    }
+
+    fn encoder(&self, key: &Self::Key) -> Self::Encoder {
+        TaggedOverlayEncoder::new(*key)
     }
 }
 
-/// Main handle for an overlay network node.
-///
-/// The gossip engine forwards messages to a dedicated router task, which
-/// demultiplexes stream frames and manages active virtual streams. The context
-/// can itself be used as a [`Factory`] for a higher overlay.
+/// Stream returned by the composed overlay.
+pub type OverlaySession = ManagedSession<OverlaySessionPolicy>;
+
+/// Public overlay handle. Only the lower address type is erased, in `add_peer`.
 #[derive(Clone)]
 pub struct OverlayContext {
     network_id: Uuid,
-    keypair: Arc<Keypair>,
-    peer_adder: Arc<dyn AnyPeerAdder>,
-    local_tx: mpsc::Sender<OutgoingLocalMessage>,
-    router_tx: mpsc::UnboundedSender<RouterCommand>,
-    inbound_stream_rx: Arc<Mutex<mpsc::Receiver<(OverlayStream, OverlayAddress)>>>,
-    overlay_peers: crate::gossip::peers::PeerStore<OverlayAddress>,
+    address: OverlayAddress,
+    sessions: SessionFactory<OverlaySessionPolicy>,
+    outgoing: mpsc::Sender<OutgoingLocalMessage>,
+    overlay_peers: PeerStore<OverlayAddress>,
+    add_lower_peer: Arc<dyn Fn(Box<dyn Any + Send>) -> bool + Send + Sync>,
 }
 
-impl std::fmt::Debug for OverlayContext {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Debug for OverlayContext {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("OverlayContext")
             .field("network_id", &self.network_id)
-            .field("address", &self.address())
+            .field("address", &self.address)
             .finish()
     }
 }
 
-const DEFAULT_GOSSIP_TTL: u8 = 7;
-const DEFAULT_GOSSIP_BUFFER_SIZE: usize = 256;
-
 impl OverlayContext {
-    /// Creates an overlay and starts its router, gossip I/O driver, and listener.
+    /// Starts an overlay above the supplied transport.
     pub async fn try_new<F: Factory>(
         network_id: Uuid,
         keypair: Keypair,
-        lower_factory: Arc<F>,
-        lower_peers: Vec<F::Address>,
-    ) -> std::io::Result<Self> {
-        Self::try_new_with_discovery(network_id, keypair, lower_factory, lower_peers, None).await
+        lower: Arc<F>,
+        peers: Vec<F::Address>,
+    ) -> io::Result<Self> {
+        Self::try_new_with_discovery(network_id, keypair, lower, peers, None).await
     }
 
-    /// Creates an overlay with peers supplied by an independent discovery provider.
-    ///
-    /// Subscribes before taking the provider's initial snapshot, then adds both
-    /// initial and newly discovered addresses to the gossip peer table. The
-    /// provider address type must match the lower factory address type.
+    /// Starts an overlay with an independent lower-layer discovery source.
     pub async fn try_new_with_discovery<F: Factory>(
         network_id: Uuid,
         keypair: Keypair,
-        lower_factory: Arc<F>,
-        lower_peers: Vec<F::Address>,
-        peer_discovery: Option<Arc<dyn PeerDiscovery<Address = F::Address>>>,
-    ) -> std::io::Result<Self> {
-        let advertise_addr = lower_factory.address();
-        let discovery_subscription = peer_discovery
-            .as_ref()
-            .map(|discovery| (discovery.clone(), discovery.subscribe_peers()));
-
-        let GossipNodeHandle {
-            address: _,
-            network_id: _,
-            local_tx,
-            upper_rx,
-            peer_tx,
-            peer_store,
-            overlay_peer_store,
-        } = GossipNode::spawn(
-            network_id,
-            keypair.clone(),
-            lower_factory.clone(),
-            lower_peers,
-            advertise_addr.clone(),
-            DEFAULT_GOSSIP_TTL,
-            DEFAULT_GOSSIP_BUFFER_SIZE,
-        );
-
-        if let Some((discovery, mut updates)) = discovery_subscription {
-            peer_store.add_peers(discovery.known_peers());
-            let peer_store = peer_store.clone();
-            tokio::spawn(async move {
-                loop {
-                    match updates.recv().await {
-                        Ok(peer) => {
-                            peer_store.add_peer(peer);
-                        }
-                        Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
-                            peer_store.add_peers(discovery.known_peers());
-                        }
-                        Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
-                    }
-                }
-            });
-        }
-
+        lower: Arc<F>,
+        peers: Vec<F::Address>,
+        discovery: Option<Arc<dyn PeerDiscovery<Address = F::Address>>>,
+    ) -> io::Result<Self> {
         let address = keypair.address;
-        let (inbound_tx, inbound_rx) = mpsc::channel(128);
-        let (router_tx, router_rx) = mpsc::unbounded_channel();
-        RouterTask::new(
+        let mut service =
+            GossipService::start(network_id, keypair, lower, peers, discovery).await?;
+        let incoming = service
+            .take_incoming()
+            .expect("new gossip service has an incoming receiver");
+        let service = Arc::new(service);
+        let gossip_messages = Arc::new(GossipMessageFactory::new(
             address,
-            router_rx,
-            router_tx.clone(),
-            local_tx.clone(),
-            inbound_tx,
-        )
-        .spawn();
-        IoDriver::new(upper_rx, router_tx.clone()).spawn();
-
-        let mut listener = lower_factory.listen(advertise_addr).await?;
-        let listener_peer_store = peer_store.clone();
+            incoming,
+            service.outgoing.clone(),
+        ));
+        let messages = AddressConverter::new(gossip_messages.clone(), FrameAddress, PEEK);
+        // Write path: session encoder -> ordered pump -> message factory -> gossip node.
+        let (writes, mut pending) = mpsc::channel::<OutgoingLocalMessage>(256);
+        let direct = service.outgoing.clone();
         tokio::spawn(async move {
-            while let Ok((stream, peer_addr)) = listener.accept().await {
-                if let Some(peer_addr) = peer_addr {
-                    listener_peer_store.add_peer(peer_addr);
+            while let Some(mut message) = pending.recv().await {
+                let Some(recipient) = message.recipient else {
+                    if direct.send(message).await.is_err() {
+                        break;
+                    }
+                    continue;
+                };
+                let done = message.done_tx.take();
+                let sent = async {
+                    let mut stream = gossip_messages.connect(recipient).await?;
+                    stream.write_all(&message.payload).await?;
+                    stream.shutdown().await
                 }
-                let peer_tx = peer_tx.clone();
-                tokio::spawn(async move {
-                    let _ = process_inbound_stream(stream, peer_tx).await;
-                });
+                .await;
+                match (sent, done) {
+                    (Ok(()), Some(done)) => {
+                        let _ = done.send(());
+                    }
+                    (Err(error), _) => tracing::warn!(%error, "overlay write failed"),
+                    _ => {}
+                }
             }
         });
-
+        let mut frames = messages.listen(None).await?;
+        let (events, receiver) = mpsc::channel(256);
+        let sessions = SessionFactory::start(
+            OverlaySessionPolicy,
+            Some(address),
+            receiver,
+            writes,
+            service.clone(),
+            SessionLimits {
+                receive: 256,
+                pending_writes: 256,
+                retired: 4096,
+                accepted: 128,
+                connects: 128,
+            },
+        )?;
+        tokio::spawn(async move {
+            loop {
+                tokio::select! {
+                    _ = events.closed() => break,
+                    accepted = frames.accept() => {
+                        let (mut stream, key) = match accepted {
+                            Ok((stream, Some(key))) => (stream, key),
+                            Ok(_) => continue,
+                            Err(_) => break,
+                        };
+                        let mut bytes = Vec::new();
+                        if stream.read_to_end(&mut bytes).await.is_err() { continue; }
+                        let Some(frame) = codec::decode_stream_payload(&bytes) else { continue; };
+                        let event = if frame.is_close {
+                            SessionEvent::Close(key)
+                        } else {
+                            SessionEvent::Data { key, peer: key.0, open: frame.is_init || !frame.data.is_empty(), data: frame.data }
+                        };
+                        if events.send(event).await.is_err() { break; }
+                    }
+                }
+            }
+        });
+        let overlay_peers = service.overlay_peers.clone();
+        let outgoing = service.outgoing.clone();
+        let add_lower_peer = Arc::new(move |peer: Box<dyn Any + Send>| {
+            peer.downcast::<F::Address>()
+                .is_ok_and(|peer| service.lower_peers.add_peer(*peer))
+        });
         Ok(Self {
             network_id,
-            keypair: Arc::new(keypair),
-            peer_adder: Arc::new(TypedPeerAdder { store: peer_store }),
-            local_tx,
-            router_tx,
-            inbound_stream_rx: Arc::new(Mutex::new(inbound_rx)),
-            overlay_peers: overlay_peer_store,
+            address,
+            sessions,
+            outgoing,
+            overlay_peers,
+            add_lower_peer,
         })
     }
 
-    /// Adds a lower-transport peer to the gossip peer table.
-    pub fn add_peer<A: Clone + Eq + std::hash::Hash + Send + Sync + 'static>(
-        &self,
-        addr: A,
-    ) -> bool {
-        self.peer_adder.add_any(Box::new(addr))
+    /// Adds a lower-transport peer, returning false for an incompatible address.
+    pub fn add_peer<A: Send + 'static>(&self, address: A) -> bool {
+        (self.add_lower_peer)(Box::new(address))
     }
-
-    /// Returns the UUID identifying this overlay network.
+    /// Returns the network identifier.
     pub fn network_id(&self) -> Uuid {
         self.network_id
     }
-
-    /// Returns this node's public overlay address.
+    /// Returns the local overlay address.
     pub fn address(&self) -> OverlayAddress {
-        self.keypair.address
+        self.address
     }
-
-    /// Creates a listener for incoming virtual streams.
+    /// Creates a listener sharing the accepted session queue.
     pub fn listen(&self) -> OverlayListener {
-        OverlayListener::new(self.inbound_stream_rx.clone(), self.address())
+        OverlayListener {
+            inner: self.sessions.listener(),
+            local: self.address,
+        }
     }
-
-    /// Returns the shared receiver used by [`listen`](Self::listen).
-    pub fn inbound_stream_rx(&self) -> Arc<Mutex<mpsc::Receiver<(OverlayStream, OverlayAddress)>>> {
-        self.inbound_stream_rx.clone()
-    }
-
-    /// Broadcasts an application payload to the overlay network.
+    /// Broadcasts an application payload; completion confirms local fanout only.
     pub async fn broadcast(&self, payload: Vec<u8>) -> Result<(), SendError> {
-        self.local_tx
-            .send(OutgoingLocalMessage::broadcast(payload))
+        self.send(OutgoingLocalMessage::broadcast(Self::tag(payload)?))
             .await
-            .map_err(|_| SendError::ChannelClosed)
     }
-
-    /// Sends an application payload to a specific overlay peer.
+    /// Sends an application payload to one overlay identity.
     pub async fn send_to(
         &self,
         recipient: OverlayAddress,
         payload: Vec<u8>,
     ) -> Result<(), SendError> {
-        self.local_tx
-            .send(OutgoingLocalMessage::to(recipient, payload))
+        self.send(OutgoingLocalMessage::to(recipient, Self::tag(payload)?))
             .await
-            .map_err(|_| SendError::ChannelClosed)
+    }
+
+    fn tag(payload: Vec<u8>) -> Result<Vec<u8>, SendError> {
+        codec::application_payload(payload).map_err(|_| SendError::EncodingFailed)
+    }
+
+    async fn send(&self, mut message: OutgoingLocalMessage) -> Result<(), SendError> {
+        let (done, completion) = oneshot::channel();
+        message.done_tx = Some(done);
+        self.outgoing.send(message).await?;
+        completion.await.map_err(|_| SendError::FanoutFailed)
+    }
+}
+
+/// Listener for incoming composed-overlay sessions.
+pub struct OverlayListener {
+    inner: SessionListener<OverlaySessionPolicy>,
+    local: OverlayAddress,
+}
+
+impl OverlayListener {
+    /// Accepts a session and its authenticated remote address.
+    pub async fn accept(&mut self) -> io::Result<(OverlaySession, OverlayAddress)> {
+        let (stream, peer) = self.inner.accept().await?;
+        let peer = peer.ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "session has no peer address")
+        })?;
+        Ok((stream, peer))
+    }
+    /// Returns this listener's local overlay address.
+    pub fn local_addr(&self) -> io::Result<OverlayAddress> {
+        Ok(self.local)
+    }
+}
+
+impl Listener for OverlayListener {
+    type Stream = OverlaySession;
+    type Address = OverlayAddress;
+    fn accept(
+        &mut self,
+    ) -> Pin<Box<dyn Future<Output = io::Result<(Self::Stream, Option<Self::Address>)>> + Send + '_>>
+    {
+        Box::pin(async move {
+            OverlayListener::accept(self)
+                .await
+                .map(|(stream, peer)| (stream, Some(peer)))
+        })
     }
 }
 
 impl PeerDiscovery for OverlayContext {
     type Address = OverlayAddress;
-
     fn known_peers(&self) -> Vec<Self::Address> {
         self.overlay_peers.get_peers()
     }
-
-    fn subscribe_peers(&self) -> tokio::sync::broadcast::Receiver<Self::Address> {
+    fn subscribe_peers(&self) -> broadcast::Receiver<Self::Address> {
         self.overlay_peers.subscribe()
     }
 }
 
 impl Factory for OverlayContext {
-    type Stream = OverlayStream;
+    type Stream = OverlaySession;
     type Listener = OverlayListener;
     type Address = OverlayAddress;
-
     fn connect(
         &self,
-        addr: Self::Address,
-    ) -> Pin<Box<dyn Future<Output = std::io::Result<Self::Stream>> + Send>> {
-        let (respond_to, response) = oneshot::channel();
-        let command = RouterCommand::Connect {
-            target: addr,
-            respond_to,
-        };
-        let result = self.router_tx.send(command);
-
-        Box::pin(async move {
-            result.map_err(|_| {
-                std::io::Error::new(std::io::ErrorKind::BrokenPipe, "overlay router is closed")
-            })?;
-            response.await.map_err(|_| {
-                std::io::Error::new(std::io::ErrorKind::BrokenPipe, "overlay router is closed")
-            })
-        })
+        peer: Self::Address,
+    ) -> Pin<Box<dyn Future<Output = io::Result<Self::Stream>> + Send>> {
+        self.sessions.connect(peer)
     }
-
     fn listen(
         &self,
-        _bind_addr: Option<Self::Address>,
-    ) -> Pin<Box<dyn Future<Output = std::io::Result<Self::Listener>> + Send>> {
+        bind: Option<Self::Address>,
+    ) -> Pin<Box<dyn Future<Output = io::Result<Self::Listener>> + Send>> {
+        let valid = bind.is_none() || bind == Some(self.address);
         let listener = self.listen();
-        Box::pin(async move { Ok(listener) })
+        Box::pin(async move {
+            if !valid {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "overlay cannot bind another address",
+                ));
+            }
+            Ok(listener)
+        })
     }
-
     fn address(&self) -> Option<Self::Address> {
-        Some(self.address())
+        Some(self.address)
     }
 }
