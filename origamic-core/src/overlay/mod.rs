@@ -9,11 +9,11 @@
 //! ┌─────────────────────────────────────────────────────┐
 //! │                  Application Layer                  │
 //! │          (OverlayContext as Factory<Stream=         │
-//! │           OverlayStream, Address=OverlayAddress>)   │
+//! │           OverlaySession, Address=OverlayAddress>)  │
 //! ├─────────────────────────────────────────────────────┤
 //! │              Overlay / Multiplexing Layer           │
-//! │   stream   – OverlayStream, OverlayListener         │
-//! │   context  – OverlayContext, AnyPeerAdder           │
+//! │   context  – OverlayContext, OverlayListener         │
+//! │   session  – generic SessionFactory and codec       │
 //! │   message  – GossipMessage, StreamFrame, PEX        │
 //! │   address  – OverlayAddress (Ed25519), Keypair      │
 //! ├─────────────────────────────────────────────────────┤
@@ -41,8 +41,7 @@
 pub mod address;
 pub mod builder;
 pub mod context;
-pub mod io;
-pub mod listener;
+pub mod frame_address;
+pub mod gossip_factory;
 pub mod message;
-pub mod router;
-pub mod stream;
+pub mod session_codec;

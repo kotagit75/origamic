@@ -53,7 +53,7 @@ where
                     match result {
                         Some(Ok(packet)) => {
                             let actions = self.state.on_network_packet(packet);
-                            self.execute_actions(actions).await;
+                            let _ = self.execute_actions(actions).await;
                         }
                         Some(Err(_)) => break,
                         None => break,
@@ -66,33 +66,32 @@ where
                         Ok(n) => {
                             let payload = buf[..n].to_vec();
                             let actions = self.state.on_data(payload);
-                            self.execute_actions(actions).await;
+                            let _ = self.execute_actions(actions).await;
                         },
                         Err(_) => break
                     }
                 }
 
                 _ = retransmit.tick(), if self.state.has_unacknowledged() => {
-                    let actions = self.state.retransmit_unacknowledged();
-                    self.execute_actions(actions).await;
+                    let actions = self.state.retransmit_oldest_unacknowledged();
+                    let _ = self.execute_actions(actions).await;
                 }
             }
         }
     }
 
-    async fn execute_actions(&mut self, actions: Vec<Action>) {
+    async fn execute_actions(&mut self, actions: Vec<Action>) -> std::io::Result<()> {
         for action in actions {
             match action {
                 Action::SendToUpper(data) => {
-                    if self.duplex_stream.write_all(&data).await.is_err() {
-                        return;
-                    }
+                    self.duplex_stream.write_all(&data).await?;
                 }
                 Action::SendToNetwork(packet) => {
-                    let _ = self.framed.send(packet).await;
+                    self.framed.send(packet).await?;
                 }
             }
         }
+        Ok(())
     }
 }
 

@@ -122,6 +122,12 @@ pub enum SendError {
     /// means the overlay node has shut down.
     #[error("Internal channel closed; the overlay node may have shut down")]
     ChannelClosed,
+    /// At least one peer rejected the message before it could be queued.
+    #[error("Gossip message could not be queued for every peer")]
+    FanoutFailed,
+    /// Application payload could not be encoded.
+    #[error("Overlay message could not be encoded")]
+    EncodingFailed,
 }
 
 impl<T> From<tokio::sync::mpsc::error::SendError<T>> for SendError {
